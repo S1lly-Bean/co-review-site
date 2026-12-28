@@ -1,0 +1,94 @@
+/* 计算机组成原理复习站 · 核心布局与视觉系统（参照便携单文件版浅色学术风） */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{
+  margin:0;color:#192c49;background:#f6f8fc;
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;overflow-x:clip;
+}
+header{
+  background:rgba(255,255,255,.94);
+  backdrop-filter:saturate(180%) blur(14px);
+  -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid #e6ebf4;
+  position:sticky;top:0;z-index:30;
+  padding-top:env(safe-area-inset-top);
+}
+header>div,main{width:min(1140px,92%);margin:auto}
+header>div,.line,nav,.row,.brand{display:flex;align-items:center;gap:14px}
+.brand{font-size:20px;font-weight:750;gap:10px;margin-right:24px;white-space:nowrap;color:#192c49}
+svg{vertical-align:middle;flex-shrink:0}
+button,a,select,input,textarea{font:inherit;color:inherit}
+button,a{cursor:pointer;background:none;border:none;text-decoration:none;padding:0}
+button:hover,a:hover{color:#215fe6}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #3776dd;outline-offset:2px}
+nav button{white-space:nowrap}
+#topNav{gap:24px}
+#topNav button{
+  height:68px;color:#53647c;font-weight:550;
+  border-bottom:3px solid transparent;padding-top:3px;white-space:nowrap;
+}
+#topNav .active{border-color:#2868ed;color:#2868ed}
+.end{margin-left:auto}
+small,.sub{font-size:13px;color:#647691}
+
+.hero{
+  position:relative;isolation:isolate;
+  background:linear-gradient(103deg,#edf4ff,#dceaff);
+  overflow:hidden;padding:34px 44px;border-radius:22px;margin:26px 0;
+}
+.hero:before{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(#92b5ed 1px,transparent 1px) 0 0/18px 18px;
+  mask-image:linear-gradient(90deg,transparent 35%,#0009);
+  -webkit-mask-image:linear-gradient(90deg,transparent 35%,#0009);
+  z-index:-1;
+}
+.art{position:absolute;width:47%;height:100%;right:1%;top:0;text-align:center}
+h1{font-size:34px;letter-spacing:-0.8px;line-height:1.3;margin:10px 0}
+h2{font-size:20px;margin:0}
+h3{margin:0 0 10px}
+.blue,.link{color:#2461db}
+.primary,.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:#2565eb;color:white!important;border-radius:10px;
+  padding:11px 22px;font-weight:600;border:1px solid transparent;
+  box-shadow:0 4px 10px #225ed926;transition:background .12s,transform .08s;
+}
+.primary:hover,.btn:hover{background:#174fc7;color:white!important}
+.primary:active,.btn:active{transform:scale(.98)}
+.btn-outline{background:#eef4ff;color:#1e56cc!important;border-color:#cfe0ff;box-shadow:none}
+.btn-outline:hover{background:#dce9ff;color:#1446b3!important}
+.btn-sm{padding:7px 14px;font-size:13.5px;border-radius:9px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:26px}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin:12px 0}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+.panel,.row,.card{border:1px solid #e2e8f2;border-radius:16px;background:white;padding:22px;margin-bottom:16px}
+.row{width:100%;text-align:left;border-radius:13px;padding:16px 20px;margin-bottom:11px;gap:16px;transition:border-color .12s,background .12s}
+.row:hover,.current{border-color:#80abff;background:#fafdff}
+.tile{display:grid;place-items:center;width:48px;height:48px;border-radius:13px;flex:none}
+.row b{font-size:16.5px}
+.row small{display:block;margin-top:3px}
+.tag{font-size:12px;font-weight:600;border-radius:6px;background:#fff1dc;color:#ac5b00;padding:3px 8px;white-space:nowrap}
+.tag-blue{background:#eef4ff;color:#1f57c3}
+.tag-green{background:#e8f6ee;color:#0f6f42}
+.tag-gray{background:#f1f5f9;color:#64748b}
+.line{flex-wrap:wrap}
+.track{background:#e4ebf7;height:6px;width:130px;border-radius:5px;overflow:hidden}
+.track div{height:100%;background:#2466ee;transition:width .25s ease}
+.rule{border-top:1px solid #edf0f6;margin:16px 0}
+.note{background:#f0f6ff;padding:11px 14px;border-radius:10px;color:#365d98;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.line .note:hover{background:#dce9ff}
+.page{margin:28px auto;max-width:880px;padding-bottom:44px}
+.page.wide{max-width:980px}
+.page p{line-height:1.85}
+.page article,.page section{font-size:15.5px}
+textarea,input,select,pre{border:1px solid #dce4ef;background:white;padding:11px;border-radius:9px;max-width:100%}
+textarea{width:100%;min-height:130px}
+pre{background:#162941;color:#eef6ff;overflow:auto;-webkit-overflow-scrolling:touch;font-size:13.5px;padding:14px 16px;line-height:1.7;tab-size:2;border-radius:10px}
+summary{cursor:pointer;color:#2362dc;margin:12px 0;font-weight:600}
+.boot-skeleton{padding:48px 16px;text-align:center;color:#647691;font-size:15px}
+.bottom-nav{display:none}
