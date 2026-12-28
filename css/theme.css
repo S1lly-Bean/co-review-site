@@ -1,0 +1,233 @@
+/* 夜间模式 / 深色模式主题系统（兼容 base.css / components.css / learn.css / study.css） */
+.theme-pill{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:7px 11px;border-radius:999px;background:#f3f6fc;color:#334e78;
+  font-size:13px;font-weight:600;border:1px solid #dce5f4;white-space:nowrap;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.theme-pill:hover{background:#e6eefc;color:#1e56cc;border-color:#bfd6ff}
+.theme-pill .icon-sun{display:none}
+html[data-theme="dark"] .theme-pill .icon-sun{display:inline}
+html[data-theme="dark"] .theme-pill .icon-moon{display:none}
+
+@media(max-width:850px){
+  .theme-pill{padding:6px 9px;font-size:12.5px}
+  .theme-pill .theme-label{display:none}
+  .sync-pill{margin-left:0!important}
+  .header-actions{margin-left:auto;display:flex;align-items:center;gap:7px}
+}
+@media(min-width:851px){
+  .header-actions{display:flex;align-items:center;gap:8px}
+}
+
+/* ==================== Dark Mode Palette ==================== */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#e2ebf8;
+  --stroke:#263652;
+  --blue:#60a5fa;
+  --sea:#4ef0c0;
+}
+html[data-theme="dark"] body{background:#0b1220;color:#e2ebf8}
+html[data-theme="dark"] header{
+  background:rgba(15,23,42,.92);border-bottom-color:#23324d;
+}
+html[data-theme="dark"] .brand{color:#f1f5f9}
+html[data-theme="dark"] #topNav button{color:#94a8c4}
+html[data-theme="dark"] #topNav .active{color:#60a5fa;border-color:#60a5fa}
+html[data-theme="dark"] button:hover,html[data-theme="dark"] a:hover{color:#7cb7ff}
+html[data-theme="dark"] .blue,html[data-theme="dark"] .link{color:#60a5fa}
+html[data-theme="dark"] small,html[data-theme="dark"] .sub{color:#94a8c4}
+
+html[data-theme="dark"] .header-search input{
+  background:#162236;border-color:#2a3c5c;color:#e2ebf8;
+}
+html[data-theme="dark"] .header-search input:focus{background:#1c2b44;border-color:#60a5fa}
+html[data-theme="dark"] .search-results{
+  background:#131e31;border-color:#2a3c5c;box-shadow:0 14px 36px rgba(0,0,0,.55);
+}
+html[data-theme="dark"] .search-hit{color:#e2ebf8;border-bottom-color:#22314c}
+html[data-theme="dark"] .search-hit:hover{background:#1c2d49;color:#93c5fd}
+
+html[data-theme="dark"] .sync-pill,html[data-theme="dark"] .theme-pill{
+  background:#17253d;color:#93c5fd;border-color:#2c4266;
+}
+html[data-theme="dark"] .sync-pill:hover,html[data-theme="dark"] .theme-pill:hover{
+  background:#213454;color:#bfdbfe;
+}
+html[data-theme="dark"] .bottom-nav{
+  background:rgba(15,23,42,.95);border-top-color:#23324d;box-shadow:0 -4px 16px rgba(0,0,0,.35);
+}
+html[data-theme="dark"] .bottom-nav button{color:#8fa3c0}
+html[data-theme="dark"] .bottom-nav button.active{color:#60a5fa}
+
+/* 卡片、面板、列表行与表单控件 */
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .row,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .sheet,
+html[data-theme="dark"] .fmBody,
+html[data-theme="dark"] .fmTable,
+html[data-theme="dark"] .studyTools button{
+  background:#121c2e;border-color:#24344f;color:#e2ebf8;
+}
+html[data-theme="dark"] .row:hover,
+html[data-theme="dark"] .current,
+html[data-theme="dark"] .anim-card:hover,
+html[data-theme="dark"] .fmTable button:hover{
+  background:#192740;border-color:#4b83e8;
+}
+html[data-theme="dark"] .anim-card,
+html[data-theme="dark"] .lab-box,
+html[data-theme="dark"] .diagram-wrap,
+html[data-theme="dark"] .drawing,
+html[data-theme="dark"] details.qa-item{
+  background:#152236;border-color:#263856;color:#e2ebf8;
+}
+html[data-theme="dark"] .anim-card b{color:#f1f5f9}
+html[data-theme="dark"] .rule,html[data-theme="dark"] hr{border-top-color:#24344f}
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] input,
+html[data-theme="dark"] select{
+  background:#0f1828;border-color:#2b3e5e;color:#e2ebf8;
+}
+html[data-theme="dark"] pre{background:#09101d;border:1px solid #22334f;color:#e2eefc}
+html[data-theme="dark"] .study code,
+html[data-theme="dark"] .card code,
+html[data-theme="dark"] .tbl code,
+html[data-theme="dark"] .sheet code{
+  background:#1b2d4a;color:#93c5fd;
+}
+html[data-theme="dark"] .btn-outline{background:#172742;color:#93c5fd!important;border-color:#2e4770}
+html[data-theme="dark"] .btn-outline:hover{background:#21375c}
+html[data-theme="dark"] .note{background:#162742;color:#9cc2f5}
+html[data-theme="dark"] .line .note:hover{background:#1f3559}
+html[data-theme="dark"] .track{background:#22334f}
+
+/* 提示框、公式块、表格、标签与选项 */
+html[data-theme="dark"] .hero{background:linear-gradient(103deg,#13223b,#182f52)}
+html[data-theme="dark"] .hero p{color:#b9cde6!important}
+html[data-theme="dark"] .exam-banner,
+html[data-theme="dark"] .callout,
+html[data-theme="dark"] .worked,
+html[data-theme="dark"] .formula-box,
+html[data-theme="dark"] .fmBody .fmMath,
+html[data-theme="dark"] .preflight,
+html[data-theme="dark"] .practicePage .addressSeq{
+  background:#152540;border-color:#2b4775;color:#cfe2ff;
+}
+html[data-theme="dark"] .callout.warn,
+html[data-theme="dark"] .trap,
+html[data-theme="dark"] .fmWarn,
+html[data-theme="dark"] .updated{
+  background:#2d2112;border-left-color:#f59e0b;color:#fde68a;
+}
+html[data-theme="dark"] .callout.danger,
+html[data-theme="dark"] .yourPick{
+  background:#2e161d;border-left-color:#f43f5e;color:#fecdd3;
+}
+html[data-theme="dark"] .callout.success,
+html[data-theme="dark"] .solution .verify,
+html[data-theme="dark"] .bridge>div,
+html[data-theme="dark"] .recall,
+html[data-theme="dark"] .courseEntry{
+  background:#0f2b27;border-left-color:#10b981;color:#a7f3d0;
+}
+html[data-theme="dark"] .solution .verify>b,
+html[data-theme="dark"] .fmExample h3,
+html[data-theme="dark"] .fmTable h2,
+html[data-theme="dark"] .recall summary,
+html[data-theme="dark"] .lesson .bridge h3,
+html[data-theme="dark"] .lex dt{color:#5eead4}
+
+html[data-theme="dark"] .table-wrapper table,
+html[data-theme="dark"] .tbl{background:#121c2e;color:#e2ebf8}
+html[data-theme="dark"] .table-wrapper th,
+html[data-theme="dark"] .tbl th{background:#192842;color:#dbeafe;border-color:#283b5c}
+html[data-theme="dark"] .table-wrapper td,
+html[data-theme="dark"] .tbl td{border-color:#243552}
+html[data-theme="dark"] #timeline th:first-child,
+html[data-theme="dark"] #timeline td:first-child{background:#121c2e}
+
+html[data-theme="dark"] .tag,html[data-theme="dark"] .badge-must{background:#3a2810;color:#fbbf24}
+html[data-theme="dark"] .tag-blue,html[data-theme="dark"] .badge-core,html[data-theme="dark"] .anim-tag{background:#192e52;color:#93c5fd}
+html[data-theme="dark"] .tag-green,html[data-theme="dark"] .badge-ok{background:#113329;color:#6ee7b7}
+html[data-theme="dark"] .tag-gray,html[data-theme="dark"] .badge-skip{background:#1e293b;color:#94a3b8}
+html[data-theme="dark"] .wide .tile{background:#182947;color:#93c5fd}
+html[data-theme="dark"] .mastery-toggle{background:#162338;border-color:#2b3e5e;color:#b4c6de}
+html[data-theme="dark"] .mastery-toggle:has(input:checked){background:#0f3328;color:#6ee7b7;border-color:#10b981}
+
+/* 做题选项、解析与互动组件 */
+html[data-theme="dark"] .choice,
+html[data-theme="dark"] .answers button,
+html[data-theme="dark"] .pick,
+html[data-theme="dark"] #paperShelf button{
+  background:#172338;border-color:#2a3c5c;color:#e2ebf8;
+}
+html[data-theme="dark"] .choice:hover:not(:disabled),
+html[data-theme="dark"] .answers button:hover,
+html[data-theme="dark"] .pick:hover,
+html[data-theme="dark"] #paperShelf button:hover{
+  background:#1f3150;border-color:#60a5fa;color:#f8fafc;
+}
+html[data-theme="dark"] .choice b{color:#60a5fa}
+html[data-theme="dark"] .yes,html[data-theme="dark"] .hit,html[data-theme="dark"] .past{
+  background:#0f3529!important;color:#86efac!important;border-color:#22c55e!important;
+}
+html[data-theme="dark"] .no,html[data-theme="dark"] .miss{
+  background:#3b181c!important;color:#fda4af!important;border-color:#f43f5e!important;
+}
+html[data-theme="dark"] .yes-txt{color:#4ade80}
+html[data-theme="dark"] .no-txt{color:#fb7185}
+html[data-theme="dark"] .explanation{background:#14233b;color:#dce8f8}
+html[data-theme="dark"] .explanation h3,
+html[data-theme="dark"] .solution>div>b,
+html[data-theme="dark"] .fmTable .fmMath,
+html[data-theme="dark"] .courseRow small{color:#7cb7ff}
+
+html[data-theme="dark"] .tutor details,
+html[data-theme="dark"] .lex,
+html[data-theme="dark"] .replay,
+html[data-theme="dark"] .pills button,
+html[data-theme="dark"] .signals code{
+  background:#16243b;color:#cbd9ec;
+}
+html[data-theme="dark"] .pills button:hover,
+html[data-theme="dark"] .courseRow:hover,
+html[data-theme="dark"] .fmList button:hover,
+html[data-theme="dark"] .unitIndex button:hover{background:#1f3252}
+html[data-theme="dark"] .fmList button[aria-current=true],
+html[data-theme="dark"] .unitIndex .activeLesson{background:#1b335c;color:#93c5fd}
+html[data-theme="dark"] .fmModes{background:#162338;border-color:#2a3c5c}
+html[data-theme="dark"] .fmModes button{color:#94a8c4}
+html[data-theme="dark"] .fmModes [aria-pressed=true]{background:#23385c;color:#e0ecff}
+html[data-theme="dark"] .fmExample li:before{background:#11362f;color:#5eead4}
+html[data-theme="dark"] .fmBody small,
+html[data-theme="dark"] .fmWhen,
+html[data-theme="dark"] .roadGuide,
+html[data-theme="dark"] .recommendation span,
+html[data-theme="dark"] .sound,
+html[data-theme="dark"] .trail .num,
+html[data-theme="dark"] .unitIndex button{color:#94a8c4}
+html[data-theme="dark"] .replay .frame>b{color:#7cb7ff}
+html[data-theme="dark"] .replay footer button,
+html[data-theme="dark"] .replay .slots i{background:#1f314f;color:#dbeafe}
+html[data-theme="dark"] .replay footer button:last-child{background:#2565eb;color:#fff}
+html[data-theme="dark"] .recall p:not(:empty),
+html[data-theme="dark"] #reason:not(:empty){background:#14253e;color:#d6e7ff}
+html[data-theme="dark"] .studyTools button:last-child{background:#1e3a66;border-color:#3b66a8}
+html[data-theme="dark"] .bit-s{background:#3f1b20;color:#fca5a5}
+html[data-theme="dark"] .bit-e{background:#182e54;color:#93c5fd}
+html[data-theme="dark"] .bit-m{background:#10352a;color:#6ee7b7}
+
+/* 弹窗（同步面板、课件阅读器、公式弹窗） */
+html[data-theme="dark"] dialog{background:#121c2e;color:#e2ebf8;border:1px solid #263856}
+html[data-theme="dark"] .mini .fmHead{background:#121c2e;border-bottom-color:#263856}
+html[data-theme="dark"] .sync-stat{background:#16253e;border-color:#2a4066}
+html[data-theme="dark"] .sync-stat b{color:#7cb7ff}
+html[data-theme="dark"] .slide-stage{background:#09101d;border-color:#243552}
+html[data-theme="dark"] .tabs-bar{border-bottom-color:#243552}
+html[data-theme="dark"] .tab-btn{color:#94a8c4}
+html[data-theme="dark"] .tab-btn[aria-selected="true"]{color:#60a5fa;border-bottom-color:#60a5fa}
+html[data-theme="dark"] .sync-toast.ok{background:#0f3328;color:#6ee7b7}
+html[data-theme="dark"] .sync-toast.err{background:#3b181c;color:#fda4af}

@@ -14,6 +14,7 @@ import { BANK, CHAPTER_BY_ID } from './bank.js';
 import { state, saveState, applyServerState, updateSyncIndicator } from './state.js';
 import { fetchSession } from './auth.js';
 import { openSyncModal } from './sync_modal.js';
+import { initThemeToggle } from './theme.js';
 import { openSlideReader, renderSlidesGalleryHTML } from './slides_viewer.js';
 import { renderChapterHTML, renderStaticDocHTML } from './home_view.js';
 import { bankUI, renderBankDirectory, renderSolveQuestion } from './past_exams.js';
@@ -285,6 +286,7 @@ document.getElementById('syncBtn').onclick = () => openSyncModal({
   onRefresh: () => go(curRoute.tab, curRoute.sub)
 });
 
+initThemeToggle();
 initSearch();
 updateSyncIndicator();
 function openStudyLink(){

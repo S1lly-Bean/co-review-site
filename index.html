@@ -8,11 +8,15 @@
 <meta name="apple-mobile-web-app-title" content="计组复习">
 <meta name="theme-color" content="#ffffff">
 <meta name="format-detection" content="telephone=no">
+<script>
+try{var t=localStorage.getItem('co_theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#0f172a';}}catch(e){}
+</script>
 <title>计算机组成原理 · 期末全考点复习站（RISC-V版）</title>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/learn.css">
 <link rel="stylesheet" href="css/study.css">
+<link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
 <header>
@@ -31,10 +35,17 @@
       <input type="search" id="globalSearch" placeholder="搜考点 / 公式 / 指令…" aria-label="搜索知识点">
       <div id="searchResults" class="search-results" hidden></div>
     </div>
-    <button type="button" class="sync-pill" id="syncBtn" title="云端账号同步、离线同步码与备份导入导出">
-      <span class="sync-dot" id="syncDot"></span>
-      <span id="syncBtnLabel">记录同步</span>
-    </button>
+    <div class="header-actions">
+      <button type="button" class="theme-pill" id="themeToggle" aria-label="切换夜间或浅色模式" aria-pressed="false" title="切换夜间模式">
+        <span class="icon-moon" aria-hidden="true">🌙</span>
+        <span class="icon-sun" aria-hidden="true">☀️</span>
+        <span class="theme-label">夜间</span>
+      </button>
+      <button type="button" class="sync-pill" id="syncBtn" title="云端账号同步、离线同步码与备份导入导出">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncBtnLabel">记录同步</span>
+      </button>
+    </div>
   </div>
 </header>
 
