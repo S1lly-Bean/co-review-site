@@ -10,7 +10,7 @@ services:
       - DATA_DIR=/data
 
   nginx:
-    image: nginx:alpine
+    image: nginx:1.29-alpine
     container_name: co-review-nginx
     restart: unless-stopped
     depends_on:
