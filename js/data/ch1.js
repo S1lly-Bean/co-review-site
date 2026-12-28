@@ -3,7 +3,7 @@ export const ch1Data = {
   title: '第 1 章 计算机抽象及相关技术',
   subtitle: '体系结构七大思想、软硬件抽象层次、性能指标（响应时间/吞吐量/MIPS）、CPU 时间与加权 CPI、Amdahl 定律与功耗墙',
   badges: [
-    { text: '必考章节', type: 'must' },
+    { text: '建议复习', type: 'must' },
     { text: '高频大题：CPU时间 / 加权CPI / Amdahl定律', type: 'core' }
   ],
   sections: [
@@ -73,7 +73,7 @@ export const ch1Data = {
     },
     {
       id: 'ch1-cpu-time',
-      title: '1.4 CPU 性能铁三角：IC、CPI、时钟周期与 MIPS（必考大题）',
+      title: '1.4 CPU 性能计算：IC、CPI、时钟周期与 MIPS（重点大题）',
       html: `
         <div class="formula-box">时钟周期 Tc = 1 / 时钟频率 f     （例：4 GHz ⇒ Tc = 0.25 ns = 250 ps；100 MHz ⇒ Tc = 10 ns）
 CPU 时钟周期数 = 指令数 (IC) × CPI

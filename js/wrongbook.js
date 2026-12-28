@@ -14,7 +14,7 @@ export function renderWrongBookHTML() {
     <h1>错题本与收藏夹</h1>
     <div class="panel">
       <h2>历年题库 · ${wrongList.length} 道待重练</h2>
-      <p class="sub" style="margin:6px 0 14px">在题库中答对选择题，或在综合大题/简答题解析页点击“已掌握”后会自动移出错题本。</p>
+      <p class="sub" style="margin:6px 0 14px">修订过的旧题会提示重新练习。答对选择题或自评掌握后即可移出。</p>
       <div class="line">
         <button type="button" class="primary" data-drill-status="错题" ${wrongList.length ? '' : 'disabled'}>重练全部错题（${wrongList.length}）</button>
         <button type="button" class="btn btn-outline" data-drill-status="收藏">我的收藏（${starCount}）</button>
@@ -30,7 +30,7 @@ export function renderWrongBookHTML() {
         <div class="line" style="justify-content:space-between;gap:10px">
           <div style="flex:1;min-width:0">
             <span class="tag tag-blue">${q.source} · ${q.kind}</span>
-            <p style="margin:6px 0 4px"><b>${q.title}</b></p>
+            <p style="margin:6px 0 4px"><b>${q.code} · ${q.title}</b></p>
           </div>
           <div class="line" style="gap:8px">
             <button type="button" class="blue" data-open-qid="${q.id}" style="font-weight:600">立即重练 →</button>
@@ -55,7 +55,7 @@ export function bindWrongBookActions(container, { onDrill, onOpenQid, onRefresh 
   });
   container.querySelectorAll('[data-pass-qid]').forEach(btn => {
     btn.onclick = () => {
-      state.log[btn.dataset.passQid] = { pass: true, answer: 'self', t: Date.now() };
+      state.log[btn.dataset.passQid] = { pass: true, answer: 'self', revision:2, t: Date.now() };
       saveState();
       onRefresh();
     };

@@ -5,7 +5,7 @@ export const ch3Data = {
   title: '第 3 章 计算机的算术运算与 IEEE 754 浮点数',
   subtitle: '整数溢出判定与饱和运算、IEEE 754 单/双精度标准表示、特殊值与渐进下溢、自定义浮点格式推导与误差分析',
   badges: [
-    { text: '必考核心：IEEE 754 与自定义浮点格式', type: 'must' },
+    { text: '重点核心：IEEE 754 与自定义浮点格式', type: 'must' },
     { text: '浮点加减乘除运算：本次不考', type: 'skip' }
   ],
   sections: [

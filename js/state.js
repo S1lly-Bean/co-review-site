@@ -38,6 +38,15 @@ export function normalizeState(raw = {}) {
   for (const wid of s.wrongIds) {
     if (!s.log[wid]) s.log[wid] = { pass: false, answer: '', t: 1 };
   }
+  // Retain old attempts and notes, but don't count superseded questions as mastered.
+  const revised = ['p19a-9','p19b-10','p21b-6','q3','pb-21-7','pb-21b-6','pb-15-cache']
+  for(const id of revised){
+    const old=s.log[id]
+    if(old && !old.revision){
+      s.log[id]={...old,previousPass:old.pass,pass:false,needsReview:true,revision:2}
+    }
+  }
+  s.wrongIds=Object.keys(s.log).filter(id=>s.log[id]?.pass===false)
   s.updatedAt = Number(raw.updatedAt || 0);
   return s;
 }

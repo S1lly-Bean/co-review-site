@@ -5,7 +5,7 @@ export const ch5Data = {
   title: '第 5 章 大而快：层次化存储（Cache 与虚拟存储）',
   subtitle: '局部性原理、主存带宽优化、存储层次四大问题、Cache 映射/替换/写策略/AMAT/3C缺失、虚拟存储器/页表/TLB 快慢表法（海明码不考）',
   badges: [
-    { text: '必考重点章节', type: 'must' },
+    { text: '重点章节', type: 'must' },
     { text: '高频大题：Cache 命中追踪 / AMAT / TLB+页表+Cache 联查', type: 'core' },
     { text: '海明码 SEC/DED：不考', type: 'skip' }
   ],
@@ -44,7 +44,7 @@ export const ch5Data = {
     },
     {
       id: 'ch5-cache-map',
-      title: '5.2 Cache 三种映射方式、地址划分与经典序列对比（必考大题）',
+      title: '5.2 Cache 三种映射方式、地址划分与经典序列对比（重点大题）',
       html: `
         ${diagrams.cacheVm}
         <div class="formula-box">【32位物理地址划分（按字节编址）】
@@ -98,7 +98,7 @@ export const ch5Data = {
     },
     {
       id: 'ch5-vm',
-      title: '5.4 虚拟存储器、页表、缺页故障与 TLB 快慢表法（必考）',
+      title: '5.4 虚拟存储器、页表、缺页故障与 TLB 快慢表法（重点）',
       html: `
         <ul>
           <li><b>基本概念</b>：主存充当磁盘的 Cache，由 <b>CPU 硬件 + 操作系统</b>共同管理。传输单位叫<b>页（Page，常用 4KB ⇒ 页内偏移 12 位）</b>；缺失叫<b>缺页故障（Page Fault）</b>，调用 OS <b>中断服务程序</b>处理。</li>
@@ -107,7 +107,7 @@ export const ch5Data = {
           <li><b>TLB（快表）与快慢表法（必背流程）</b>：
             <ol>
               <li>TLB 是位于 CPU 内部、缓存近期常用 PTE 的高速相联存储器（典型 16~512 项，命中 0.5~1 周期），比页表项<b>多一个标签字段（Tag = VPN 或其高位）</b>。</li>
-              <li><b>快慢表法检索流程</b>：用虚拟页号同时检索 TLB 与内存页表；若 <b>TLB 命中</b>，立刻拼出物理地址并<b>中止慢表访问</b>；若 <b>TLB 缺失</b>，等待页表查出 PTE 填入 TLB；若页表有效位为 0（<b>缺页故障</b>），触发异常由 OS 从磁盘调页（若被替换页脏位=1 先写回磁盘）、更新页表与 TLB，最后重启故障指令。</li>
+              <li><b>快慢表法检索流程</b>：在本课的并行查询模型中，用虚拟页号同时检索 TLB 与内存页表；若 <b>TLB 命中</b>，立刻拼出物理地址并<b>中止慢表访问</b>；若 <b>TLB 缺失</b>，等待页表查出 PTE 填入 TLB；若页表有效位为 0（<b>缺页故障</b>），触发异常由 OS 从磁盘调页（若被替换页脏位=1 先写回磁盘）、更新页表与 TLB，最后重启故障指令。</li>
             </ol>
           </li>
           <li><b>TLB + 页表 + 物理标签 Cache 联查</b>：先经 TLB/页表把虚拟地址转为物理地址，再用物理地址拆出 <code>Tag | Index | Offset</code> 查 Cache（若用虚拟标签 Cache 会产生“别名/多义性”问题）。</li>

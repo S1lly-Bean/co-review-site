@@ -89,13 +89,14 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.jpg':'image/jpeg', '.mp3':'audio/mpeg',
   '.svg': 'image/svg+xml',
   '.json': 'application/json; charset=utf-8'
 };
 
 const server = http.createServer(async (req, res) => {
-  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   try {
+    const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
     if (urlPath === '/api/health' && req.method === 'GET') {
       return sendJson(res, 200, { ok: true });
     }
@@ -157,11 +158,25 @@ const server = http.createServer(async (req, res) => {
     // 静态文件回退（方便本地直接 node server/server.js 调试）
     const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
     const filePath = path.resolve(ROOT_DIR, rel);
-    if (!filePath.startsWith(ROOT_DIR) || rel.startsWith('server') || rel.startsWith('data') || rel.startsWith('deploy')) {
+    const asset = path.relative(ROOT_DIR, filePath);
+    if (asset !== 'index.html' && !/^(css|js|slides)\//.test(asset)) {
       res.writeHead(404); return res.end('Not found');
     }
     if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
+      const size = fs.statSync(filePath).size;
+      const headers = { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream', 'Content-Length':size };
+      if (filePath.endsWith('.mp3')) {
+        headers['Accept-Ranges'] = 'bytes';
+        const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+        if (part) {
+          const start = Number(part[1]), end = Math.min(size-1, part[2] ? Number(part[2]) : size-1);
+          if (start > end) { res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end(); }
+          res.writeHead(206,{...headers,'Content-Range':`bytes ${start}-${end}/${size}`,'Content-Length':end-start+1});
+          return fs.createReadStream(filePath,{start,end}).pipe(res);
+        }
+      }
+      res.writeHead(200, headers);
+      if (req.method === 'HEAD') return res.end();
       return fs.createReadStream(filePath).pipe(res);
     }
     res.writeHead(404); res.end('Not found');
@@ -170,4 +185,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => console.log(`CO-Review API listening on :${PORT}`));
+server.listen(PORT, process.env.HOST || '127.0.0.1', () => console.log(`CO-Review API listening on :${PORT}`));

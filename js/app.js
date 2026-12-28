@@ -1,3 +1,6 @@
+import {tracks,directory,workshop,bindTraining} from './training.js'
+import {renderFormulas,openFormula} from './formula_view.js'
+import {bindReplay} from './replay.js'
 // 主入口：双端导航（顶栏 + 移动端底栏）、视图路由、全局搜索与记录同步
 import { overviewData } from './data/overview.js';
 import { ch1Data } from './data/ch1.js';
@@ -12,19 +15,24 @@ import { state, saveState, applyServerState, updateSyncIndicator } from './state
 import { fetchSession } from './auth.js';
 import { openSyncModal } from './sync_modal.js';
 import { openSlideReader, renderSlidesGalleryHTML } from './slides_viewer.js';
-import { renderHomeHTML, renderChapterHTML, renderStaticDocHTML, bindHeroPipelineAnim, stopHeroAnim } from './home_view.js';
+import { renderChapterHTML, renderStaticDocHTML } from './home_view.js';
 import { bankUI, renderBankDirectory, renderSolveQuestion } from './past_exams.js';
 import { renderWrongBookHTML, bindWrongBookActions } from './wrongbook.js';
 import { renderLabsHTML, bindLabEvents } from './tools.js';
 
+import {home,bits,lesson,bindLesson,paper,library,analysis} from './learn.js'
+import {labs,bindMachines} from './machines.js'
+import {mock} from './mock.js'
 const PAGES = { overview: overviewData, ch1: ch1Data, ch2: ch2Data, ch3: ch3Data, ch4: ch4Data, ch5: ch5Data, ch6: ch6Data, formulas: formulasData };
 const ALL_SECTION_IDS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'].flatMap(id => PAGES[id].sections.map(s => s.id));
 const main = document.getElementById('mainContent');
 
+bindReplay(main)
+
 const NAV_ITEMS = [
-  { id: 0, label: '章节学习', short: '章节', svg: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20" stroke="currentColor" stroke-width="1.8"/>' },
-  { id: 1, label: '必背公式', short: '公式', svg: '<path d="M5 4h14M8 4v16M16 4v16M5 20h14M10 10h4M10 14h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 2, label: '历年题库', short: '题库', svg: '<rect x="4" y="3" width="16" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+  { id: 0, label: '学习路线', short: '学习', svg: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20" stroke="currentColor" stroke-width="1.8"/>' },
+  { id: 1, label: '公式速查', short: '公式', svg: '<path d="M5 4h14M8 4v16M16 4v16M5 20h14M10 10h4M10 14h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+  { id: 2, label: '分题练习', short: '题库', svg: '<rect x="4" y="3" width="16" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
   { id: 3, label: '交互实验', short: '实验', svg: '<rect x="3" y="4" width="18" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M10 8.5l4.5 2.5-4.5 2.5v-5Z" fill="currentColor"/><path d="M8 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
   { id: 4, label: '课件总馆', short: '课件', svg: '<path d="M6 3h8l4 4v14H6V3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
   { id: 5, label: '错题本', short: '错题', svg: '<path d="M12 4.5l2.3 4.7 5.2.7-3.8 3.6.9 5.2L12 16.2 7.4 18.7l.9-5.2-3.8-3.6 5.2-.7L12 4.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' }
@@ -67,19 +75,30 @@ function resumeOrDrill(ch) {
 
 function bindCommonClicks() {
   main.querySelectorAll('[data-go-ch]').forEach(el => el.onclick = () => go(0, el.dataset.goCh));
-  main.querySelectorAll('[data-nav-tab]').forEach(el => el.onclick = () => go(Number(el.dataset.navTab)));
+
   main.querySelectorAll('[data-nav-view]').forEach(el => el.onclick = () => go(0, el.dataset.navView));
-  main.querySelectorAll('[data-open-deck]').forEach(el => el.onclick = () => openSlideReader(el.dataset.openDeck));
+  main.querySelectorAll('[data-open-deck]').forEach(el => el.onclick = () => openSlideReader(el.dataset.openDeck,+el.dataset.page||1));
   main.querySelectorAll('[data-drill-ch]').forEach(el => el.onclick = () => drill(el.dataset.drillCh, el.dataset.drillStatus || ''));
 }
 
 function go(tab, sub = '', scrollId = '') {
-  stopHeroAnim();
+  const currentLesson = tab===0 && sub.startsWith('step-') && BANK.find(q=>q.id===sub)
+  const anchor = sub.startsWith('training') ? sub : currentLesson ? 'lesson-'+(currentLesson.number-22) : tab===1 ? (sub||'formulas') : ''
+  if(location.hash || anchor) history.replaceState(null,'',location.pathname+location.search+(anchor?'#'+anchor:''))
+
   curRoute = { tab, sub };
   renderNav(tab);
 
   if (tab === 0) {
-    if (sub === 'overview') {
+    if(sub==='training')main.innerHTML=directory()
+    else if(sub.startsWith('training-')){
+      const i=Number(sub.slice(9))-1
+      main.innerHTML=workshop(i)
+      bindTraining(i)
+    }else if(sub.startsWith('step-')){
+      main.innerHTML=lesson(sub);bindLesson(sub)
+    } else if(sub==='mock'){mock(main)}
+    else if (sub === 'overview') {
       main.innerHTML = renderStaticDocHTML(PAGES.overview);
     } else if (sub && CHAPTER_BY_ID[sub]) {
       state.lastChapter = sub;
@@ -100,24 +119,27 @@ function go(tab, sub = '', scrollId = '') {
         next ? go(0, next) : go(0);
       });
     } else {
-      main.innerHTML = renderHomeHTML(PAGES, ALL_SECTION_IDS);
-      bindHeroPipelineAnim();
+      main.innerHTML = home();
+      bits();
       main.querySelector('#heroQuickDrill')?.addEventListener('click', () => resumeOrDrill(state.lastChapter || 'ch1'));
     }
     bindCommonClicks();
   } else if (tab === 1) {
-    main.innerHTML = renderStaticDocHTML(PAGES.formulas);
-    bindCommonClicks();
+    renderFormulas(main,sub,id=>{
+      curRoute.sub=id
+      history.replaceState(null,'','#'+id)
+    });
   } else if (tab === 2) {
     renderBankDirectory(main, id => go(0, id));
   } else if (tab === 3) {
-    main.innerHTML = renderLabsHTML();
+    main.innerHTML = (sub.startsWith('step-')?'<button class="link" data-step="'+sub+'">← 回到刚才的课</button>':'')+labs()+renderLabsHTML();
+    bindMachines();
     bindLabEvents();
   } else if (tab === 4) {
-    main.innerHTML = renderSlidesGalleryHTML();
+    main.innerHTML = renderSlidesGalleryHTML()+'<section class="page wide"><h2>近年原卷与答案</h2><p>卷中可能包含 MIPS、输入输出等非本次重点内容。标有答案的文件可能直接显示解答。</p><div id="paperShelf"></div></section>';library();
     bindCommonClicks();
   } else if (tab === 5) {
-    main.innerHTML = renderWrongBookHTML();
+    main.innerHTML = renderWrongBookHTML();main.querySelector(".page").insertAdjacentHTML("beforeend",analysis());
     bindCommonClicks();
     bindWrongBookActions(main, {
       onDrill: (ch, st) => drill(ch, st),
@@ -138,9 +160,88 @@ function go(tab, sub = '', scrollId = '') {
   }
 }
 
+main.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ const d=b.dataset
+ const training=main.querySelector('.practicePage .backToPractice')?.dataset.track
+ const resumeTraining=training==null?'':'training-'+(Number(training)+1)
+ if(d.track!=null){
+   const inQuestion=!!main.querySelector('.practicePage')&&!b.classList.contains('backToPractice')
+   const index=bankUI.index
+   go(0,d.track==='all'?'training':'training-'+(Number(d.track)+1))
+   if(inQuestion){
+     const back=document.createElement('button')
+     back.className='link backToPractice'
+     back.textContent='← 回到 '+bankUI.set[index].code+' 继续做题'
+     back.onclick=()=>{
+       curRoute={tab:2,sub:''};renderNav(2)
+       history.replaceState(null,'',location.pathname+location.search)
+       renderSolveQuestion(main,index,id=>go(0,id),resumeTraining)
+     }
+     main.prepend(back)
+   }
+ }else if(d.practice||d.review){
+   const sub=curRoute.sub, y=scrollY
+   if(d.review)go(0,BANK[Number(d.review)+21].id)
+   else{
+     drill()
+     const group=tracks[Number(sub.slice(9))-1]
+     const order=group.warm.concat(group.exam)
+     bankUI.set=order.map(n=>BANK[n-1])
+     renderSolveQuestion(main,order.indexOf(Number(d.practice)),id=>go(0,id),sub)
+   }
+   if(d.practice)return
+   const back=document.createElement('button')
+   back.className='link backToPractice'
+   back.textContent='← 回到本组训练'
+   back.onclick=()=>{go(0,sub);window.scrollTo(0,y)}
+   main.prepend(back)
+ }else if(d.basics){
+   const idx=bankUI.index
+   go(0,d.basics)
+   const back=document.createElement('button')
+   back.className='link backToPractice'
+   back.textContent='← 回到 '+bankUI.set[idx].code+' 继续做题'
+   back.onclick=()=>{
+     history.replaceState(null,'',location.pathname+location.search)
+     curRoute={tab:2,sub:''}
+     renderNav(2)
+     renderSolveQuestion(main,idx,id=>go(0,id),resumeTraining)
+   }
+   main.prepend(back)
+ }
+ else if(d.sectionJump){
+   const target=document.getElementById(d.sectionJump)
+   if(target?.tagName==='DETAILS')target.open=true
+   target?.scrollIntoView()
+ }
+ else if(d.lookup)openFormula(d.lookup)
+ else if(d.navTab!=null)go(+d.navTab)
+ else if('shelf' in d)go(4,'','paperShelf')
+ else if(d.question){
+  const returnTo=curRoute.tab===1?curRoute.sub:null
+  drill()
+  const idx=bankUI.set.findIndex(q=>q.id===d.question)
+  renderSolveQuestion(main,idx,id=>go(0,id))
+  if(returnTo){
+    const back=document.createElement('button')
+    back.className='link backToPractice'
+    back.textContent='← 返回刚才的公式'
+    back.onclick=()=>go(1,returnTo)
+    main.prepend(back)
+  }
+ }else if(d.step)go(0,d.step)
+ else if('mock' in d)go(0,'mock')
+ else if(d.paper)paper(d.paper,+d.page)
+ else if(d.lab){
+  if(curRoute.tab!==3)go(3,curRoute.sub,d.lab)
+  else document.getElementById(d.lab)?.scrollIntoView()
+ }else if(d.openDeck&&curRoute.tab===3)openSlideReader(d.openDeck,+d.page)
+})
 // 全站实时搜索
 const SEARCH_INDEX = [
-  ...Object.values(PAGES).flatMap(p =>
+  ...[formulasData,...Object.values(PAGES).filter(p=>p!==formulasData)].flatMap(p =>
     p.sections.map(s => ({ kind: 'doc', pageId: p.id, pageTitle: p.title, secId: s.id, title: s.title, text: s.html.replace(/<[^>]+>/g, ' ').toLowerCase() }))
   ),
   ...BANK.map(q => ({ kind: 'q', qid: q.id, pageTitle: `${q.source} · ${q.kind}`, title: q.title, text: q._search }))
@@ -153,10 +254,10 @@ function initSearch() {
   input.oninput = () => {
     const q = input.value.trim().toLowerCase();
     if (!q) { box.hidden = true; return; }
-    const hits = SEARCH_INDEX.filter(it => it.title.toLowerCase().includes(q) || it.text.includes(q)).slice(0, 10);
+    const hits = SEARCH_INDEX.filter(it => /^#\d+$/.test(q) ? it.kind==='q' && it.qid===BANK[Number(q.slice(1))-1]?.id : it.title.toLowerCase().includes(q) || it.text.includes(q)).slice(0, 10);
     box.innerHTML = hits.length
       ? hits.map((h, i) => `<button type="button" class="search-hit" data-hi="${i}"><strong>${h.title}</strong><small>${h.pageTitle}</small></button>`).join('')
-      : `<div class="search-empty">未找到与“${q}”匹配的考点或真题</div>`;
+      : `<div class="search-empty">未找到匹配的考点或真题</div>`;
     box.hidden = false;
     box.querySelectorAll('.search-hit').forEach(btn => {
       btn.onclick = () => {
@@ -168,7 +269,7 @@ function initSearch() {
           const idx = bankUI.set.findIndex(x => x.id === h.qid);
           if (idx >= 0) renderSolveQuestion(main, idx, id => go(0, id));
         } else if (h.pageId === 'formulas') {
-          go(1, '', h.secId);
+          go(1, h.secId);
         } else {
           go(0, h.pageId, h.secId);
         }
@@ -186,7 +287,19 @@ document.getElementById('syncBtn').onclick = () => openSyncModal({
 
 initSearch();
 updateSyncIndicator();
-go(0);
+function openStudyLink(){
+ const anchor=location.hash.slice(1)
+ if(anchor==='training'||(/^training-\d+$/.test(anchor)&&tracks[Number(anchor.slice(9))-1])){go(0,anchor);return}
+ if(anchor==='formulas'||anchor==='table'||formulasData.sections.some(t=>t.id===anchor)){
+   go(1,anchor)
+   return
+ }
+ const lesson=/^lesson-(\d+)$/.exec(anchor)
+ const step=lesson&&BANK.find(q=>q.number===22+Number(lesson[1])&&q.unit!=null)
+ go(0,step?.id||'')
+}
+window.addEventListener('hashchange',openStudyLink)
+openStudyLink();
 
 // 静默检查云端会话
 fetchSession().then(res => {

@@ -1,15 +1,16 @@
-// 统一题库索引（整合历年真题单选 29 + 考前精选单选 12 + 历年综合大题 17 + 高频简答 4）
+// 统一题库索引，课外选读不计入考试进度
+import { guides } from './data/guides.js';
 import { pastChoices } from './data/past_choices.js';
 import { pastProblems } from './data/past_problems.js';
 import { quizQuestions, shortAnswers } from './data/quiz.js';
 
 export const CHAPTER_META = [
-  { id: 'ch1', num: 1, cn: '一', name: '计算机抽象与性能', short: '性能与抽象', icon: '⚡', bg: '#edf4ff', badge: '必考',
-    exam: '必考章节：7 个伟大思想、响应时间 vs 吞吐量、CPU 时间公式、加权 CPI 与 Amdahl 定律计算。' },
-  { id: 'ch2', num: 2, cn: '二', name: 'RISC-V 指令集', short: 'RISC-V 指令', icon: '🧩', bg: '#e8faf5', badge: '必考',
-    exam: '必考章节：32 个寄存器约定、补码范围、6 种指令格式编码、寻址方式、C 代码 ↔ RISC-V 汇编。' },
-  { id: 'ch3', num: 3, cn: '三', name: 'IEEE 754 浮点数', short: '浮点表示', icon: '🔢', bg: '#f3eeff', badge: '必考 · 运算不考',
-    exam: '必考表示法（单/双精度及自定义格式偏阶、隐藏位、规格化）；老师明确浮点加减乘除运算不考。' },
+  { id: 'ch1', num: 1, cn: '一', name: '计算机抽象与性能', short: '性能与抽象', icon: '⚡', bg: '#edf4ff', badge: '重点',
+    exam: '建议复习：7 个伟大思想、响应时间 vs 吞吐量、CPU 时间公式、加权 CPI 与 Amdahl 定律计算。' },
+  { id: 'ch2', num: 2, cn: '二', name: 'RISC-V 指令集', short: 'RISC-V 指令', icon: '🧩', bg: '#e8faf5', badge: '重点',
+    exam: '建议复习：32 个寄存器约定、补码范围、6 种指令格式编码、寻址方式、C 代码 ↔ RISC-V 汇编。' },
+  { id: 'ch3', num: 3, cn: '三', name: 'IEEE 754 浮点数', short: '浮点表示', icon: '🔢', bg: '#f3eeff', badge: '重点 · 运算不考',
+    exam: '重点表示法（单/双精度及自定义格式偏阶、隐藏位、规格化）；老师明确浮点加减乘除运算不考。' },
   { id: 'ch4', num: 4, cn: '四', name: '单周期与五级流水线', short: '处理器与流水线', icon: '⚙️', bg: '#fff4e5', badge: '核心重点',
     exam: '核心大题章：背熟单周期与 5 级流水线数据通路与控制信号，掌握结构/数据/控制冒险与前递、停顿、分支预测。' },
   { id: 'ch5', num: 5, cn: '五', name: 'Cache 与虚拟存储', short: '存储层次', icon: '💾', bg: '#e8f6ff', badge: '核心重点',
@@ -20,7 +21,10 @@ export const CHAPTER_META = [
 
 export const CHAPTER_BY_ID = Object.fromEntries(CHAPTER_META.map(c => [c.id, c]));
 
-const unified = [];
+import { recent } from './data/recent.js';
+import { steps } from './data/path.js';
+import { extraShort } from './data/short.js';
+const unified = [...recent,...steps,...extraShort];
 
 pastChoices.forEach((q, idx) => {
   unified.push({
@@ -81,12 +85,17 @@ shortAnswers.forEach((sa, idx) => {
 });
 
 unified.forEach(q => {
+  Object.assign(q,guides[q.id])
+  if(q.number){
+    q.code='#'+String(q.number).padStart(3,'0')
+
+  }
   const chName = CHAPTER_BY_ID[q.ch]?.name || '';
-  q._search = [q.source, q.kind, q.title, chName, q.stem, q.explain]
+  q._search = [q.source, q.kind, q.title, chName, q.code, q.stem, q.options?.join(" "), q.explain,q.hint,q.walk,q.check]
     .join(' ').replace(/<[^>]+>/g, ' ').toLowerCase();
 });
 
-export const BANK = unified;
+export const BANK = unified.filter(q=>q.ch!=='ch6');
 export const BANK_BY_ID = Object.fromEntries(BANK.map(q => [q.id, q]));
 export const SOURCES = [...new Set(BANK.map(q => q.source))];
 

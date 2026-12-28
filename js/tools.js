@@ -1,15 +1,10 @@
+import {encode,decode} from './float.js'
 // 交互式实验工具：IEEE 754（含自定义格式）、Cache 模拟器、CPU 性能计算器
 
 export function renderLabsHTML() {
   return `<div class="page">
-  <div class="line">
-    <h1>交互计算实验室</h1>
-    <span class="tag tag-blue end">3 大期末高频大题演算器</span>
-  </div>
-  <p class="sub" style="margin:6px 0 16px">针对期末必考计算大题打造的即时沙盒：自定义 IEEE 754 浮点编码器、Cache LRU 访问序列模拟器、CPU 性能 / Amdahl 计算器。</p>
-
-  <div class="panel lab-box">
-    <h2 style="margin-bottom:12px">1. IEEE 754 与自定义浮点格式编码/解码器（第 3 章必考）</h2>
+  <div class="panel lab-box" id="fp">
+    <h2 style="margin-bottom:12px">IEEE 754 与自定义浮点格式编码/解码器（第 3 章练习）</h2>
     <div class="tool-panel">
       <div class="form-row">
         <div class="field">
@@ -17,8 +12,8 @@ export function renderLabsHTML() {
           <select id="fpPreset">
             <option value="8,23">IEEE 754 单精度 (1-8-23, Bias=127)</option>
             <option value="5,10">IEEE 754 半精度 (1-5-10, Bias=15)</option>
-            <option value="4,3">自定义 8 位迷你浮点 (1-4-3, Bias=7)</option>
-            <option value="6,9">自定义 16 位格式 (1-6-9, Bias=31)</option>
+            <option value="4,5">19–20 真题 (1-4-5)</option><option value="4,3">自定义 8 位迷你浮点 (1-4-3, Bias=7)</option>
+            <option value="11,4">23–24 真题 (1-11-4)</option><option value="6,9">自定义 16 位格式 (1-6-9, Bias=31)</option>
           </select>
         </div>
         <div class="field">
@@ -27,12 +22,13 @@ export function renderLabsHTML() {
         </div>
         <button type="button" class="primary btn-sm" id="btnFpEncode">十进制 → 二进制</button>
       </div>
+      <div class="line"><input aria-label="浮点位串" placeholder="输入完整二进制位串" id="rawFloat"><button class="link" id="decode">反向解码</button></div>
       <div id="fpOut" class="formula-box">点击按钮查看实时编码过程...</div>
     </div>
   </div>
 
-  <div class="panel lab-box">
-    <h2 style="margin-bottom:12px">2. Cache 地址划分与访问序列模拟器（第 5 章必考）</h2>
+  <div class="panel lab-box" id="cache">
+    <h2 style="margin-bottom:12px">Cache 地址划分与访问序列模拟器（第 5 章练习）</h2>
     <div class="tool-panel">
       <div class="form-row">
         <div class="field">
@@ -48,7 +44,7 @@ export function renderLabsHTML() {
           <select id="cAssoc">
             <option value="1">直接映射 (1路)</option>
             <option value="2" selected>2 路组相联</option>
-            <option value="4">4 路组相联 / 全相联</option>
+            <option value="4">4 路组相联</option><option value="64">全相联</option>
           </select>
         </div>
       </div>
@@ -63,8 +59,8 @@ export function renderLabsHTML() {
     </div>
   </div>
 
-  <div class="panel lab-box">
-    <h2 style="margin-bottom:12px">3. CPU 性能与 Amdahl 定律计算器（第 1 章必考）</h2>
+  <div class="panel lab-box" id="perf">
+    <h2 style="margin-bottom:12px">CPU 性能与 Amdahl 定律计算器（第 1 章练习）</h2>
     <div class="tool-panel">
       <div class="form-row">
         <div class="field"><label for="pIc">指令数 IC (×10⁹)</label><input id="pIc" type="number" step="0.1" value="10"></div>
@@ -72,6 +68,7 @@ export function renderLabsHTML() {
         <div class="field"><label for="pFreq">主频 f (GHz)</label><input id="pFreq" type="number" step="0.1" value="2.0"></div>
         <button type="button" class="primary btn-sm" id="btnPerfCalc">计算 CPU 时间</button>
       </div>
+      <div class="line"><label>可优化时间占比 % <input id="share" type="number" min="0" max="100" value="60"></label><label>局部加速倍数 <input id="factor" type="number" value="3"></label><button class="link" id="speed">计算加速比</button></div><p id="speedOut"></p>
       <div id="perfOut" class="formula-box">CPU 时间 = 10.00 s，时钟周期 Tc = 0.500 ns (500 ps)</div>
     </div>
   </div>
@@ -79,54 +76,24 @@ export function renderLabsHTML() {
 }
 
 export function bindLabEvents() {
-  const runFp = () => {
-    const [eBits, mBits] = document.getElementById('fpPreset').value.split(',').map(Number);
-    const val = parseFloat(document.getElementById('fpDec').value);
-    const out = document.getElementById('fpOut');
-    if (Number.isNaN(val)) { out.textContent = '请输入合法的十进制数字'; return; }
-    const bias = (1 << (eBits - 1)) - 1;
-    const maxE = (1 << eBits) - 2;
-    const sign = val < 0 || Object.is(val, -0) ? 1 : 0;
-    const abs = Math.abs(val);
-    let eStr = '0'.repeat(eBits), mStr = '0'.repeat(mBits), note = '';
-    if (abs === 0) {
-      note = '零值（±0.0）';
-    } else {
-      const exp = Math.floor(Math.log2(abs));
-      const biased = exp + bias;
-      if (biased >= (1 << eBits) - 1) {
-        eStr = '1'.repeat(eBits); note = '上溢 → ±Infinity';
-      } else if (biased <= 0) {
-        const subFrac = Math.round((abs / Math.pow(2, 1 - bias)) * Math.pow(2, mBits));
-        mStr = Math.min(subFrac, (1 << mBits) - 1).toString(2).padStart(mBits, '0');
-        note = `非规格化数（实际指数固定为 1 - Bias = ${1 - bias}）`;
-      } else {
-        eStr = biased.toString(2).padStart(eBits, '0');
-        const frac = abs / Math.pow(2, exp) - 1;
-        let bits = '', f = frac;
-        for (let i = 0; i < mBits; i++) { f *= 2; bits += f >= 1 ? '1' : '0'; if (f >= 1) f -= 1; }
-        mStr = bits;
-        note = `规格化数：(-1)^${sign} × 1.${mStr.replace(/0+$/, '') || '0'}₂ × 2^(${exp})，移码 E = ${exp} + ${bias} = ${biased}`;
-      }
-    }
-    const allBits = `${sign}${eStr}${mStr}`;
-    const hex = BigInt('0b' + allBits).toString(16).toUpperCase().padStart(Math.ceil(allBits.length / 4), '0');
-    out.innerHTML = `
-      <div><b>格式</b>：1 + ${eBits} + ${mBits} = ${1 + eBits + mBits} 位 ｜ <b>偏阶 Bias</b> = ${bias} ｜ <b>规格化 E 范围</b>：1 ~ ${maxE}</div>
-      <div class="bit-bar">
-        <span class="bit-seg bit-s">S: ${sign}</span>
-        <span class="bit-seg bit-e">E(${eBits}): ${eStr}</span>
-        <span class="bit-seg bit-m">M(${mBits}): ${mStr}</span>
-      </div>
-      <div><b>十六进制</b>：0x${hex} ｜ <b>解析</b>：${note}</div>`;
-  };
-
+  function runFp(reverse=false){
+    const [e,m]=document.getElementById('fpPreset').value.split(',').map(Number)
+    const raw=document.getElementById('rawFloat'),out=document.getElementById('fpOut')
+    const x=parseFloat(document.getElementById('fpDec').value)
+    if(!reverse&&Number.isNaN(x)){out.textContent='请先输入十进制数';return}
+    const bits=reverse?raw.value.replace(/\s/g,''):encode(x,e,m)
+    if(!/^[01]+$/.test(bits)||bits.length!==1+e+m){out.textContent='需要 '+(1+e+m)+' 位二进制数';return}
+    raw.value=bits
+    out.innerHTML=`符号 / 阶码 / 小数（偏置 ${2**(e-1)-1}）<div class="bit-bar"><span class="bit-seg bit-s">${bits[0]}</span><span class="bit-seg bit-e">${bits.slice(1,1+e)}</span><span class="bit-seg bit-m">${bits.slice(e+1)}</span></div>0x${parseInt(bits,2).toString(16).toUpperCase().padStart(Math.ceil(bits.length/4),'0')} · ${decode(bits,e,m)}<br>编码时就近舍入，恰好居中时取末位为 0 的结果。`
+  }
+  document.getElementById('decode').onclick=()=>runFp(true)
   const runCache = () => {
     const lines = Number(document.getElementById('cLines').value);
     const blockB = Number(document.getElementById('cBlock').value);
     const ways = Math.min(Number(document.getElementById('cAssoc').value), lines);
     const sets = Math.max(1, lines / ways);
-    const seq = document.getElementById('cSeq').value.split(/[,，\s]+/).filter(Boolean).map(Number).filter(n => !Number.isNaN(n));
+    const seq = document.getElementById('cSeq').value.split(/[,，\s]+/).filter(Boolean).map(Number);
+    if(!seq.length||seq.length>200||seq.some(n=>n<0||!Number.isSafeInteger(n)||n*blockB>=2**32)){document.getElementById('cacheOut').textContent='请输入 1 到 200 个有效的非负块号';return}
     const offsetBits = Math.log2(blockB);
     const indexBits = Math.log2(sets);
     const tagBits = 32 - offsetBits - indexBits;
@@ -136,20 +103,21 @@ export function bindLabEvents() {
       const setIdx = blk % sets;
       const setArr = cache[setIdx];
       const pos = setArr.indexOf(blk);
-      let status = 'Miss';
+      let status = 'Miss', victim=null;
       if (pos !== -1) {
         status = 'Hit'; hits++;
         setArr.splice(pos, 1); setArr.push(blk);
       } else {
-        if (setArr.length >= ways) setArr.shift();
+        if (setArr.length >= ways) victim=setArr.shift();
         setArr.push(blk);
       }
       const snapshot = cache.map((s, i) => `组${i}:[${s.join(',') || '空'}]`).join('  ');
-      return `<tr><td>${idx + 1}</td><td>${blk}</td><td>组 ${setIdx}</td><td><b>${status === 'Hit' ? '✅ Hit' : '❌ Miss'}</b></td><td><code>${snapshot}</code></td></tr>`;
+      return `<tr><td>${idx + 1}</td><td>${blk}</td><td>${blk} % ${sets} = ${setIdx}</td><td><b>${status === 'Hit' ? '✅ Hit' : '❌ Miss'}</b></td><td>${victim!==null?'淘汰块 '+victim+'。':''}<code>${snapshot}</code></td></tr>`;
     }).join('');
     const rate = seq.length ? ((hits / seq.length) * 100).toFixed(1) : '0.0';
     document.getElementById('cacheOut').innerHTML = `
       <div class="formula-box">32 位物理地址划分：Tag = ${tagBits} 位 ｜ Index = ${indexBits} 位（${sets} 组） ｜ Offset = ${offsetBits} 位（${blockB} B/块）
+组内从左到右由最久未用排到最近使用。% 表示除法取余。
 命中统计：${hits} / ${seq.length} 次命中（命中率 ${rate}%，缺失率 ${(100 - Number(rate)).toFixed(1)}%）</div>
       <div class="table-wrapper" tabindex="0" role="region" aria-label="Cache模拟步骤表">
         <table><thead><tr><th>步</th><th>块地址</th><th>映射组号</th><th>结果</th><th>访问后 Cache 内容 (左旧右新 LRU)</th></tr></thead><tbody>${rows}</tbody></table>
@@ -159,7 +127,8 @@ export function bindLabEvents() {
   const runPerf = () => {
     const ic = parseFloat(document.getElementById('pIc').value) || 0;
     const cpi = parseFloat(document.getElementById('pCpi').value) || 0;
-    const freq = parseFloat(document.getElementById('pFreq').value) || 1;
+    const freq = parseFloat(document.getElementById('pFreq').value) || 0;
+    if(!(freq>0&&ic>0&&cpi>0)){document.getElementById('perfOut').textContent='三个参数都应大于零';return}
     const cycles = ic * cpi;
     const time = cycles / freq;
     const tcNs = 1 / freq;
@@ -167,9 +136,14 @@ export function bindLabEvents() {
       `时钟周期 Tc = ${tcNs.toFixed(3)} ns (${(tcNs * 1000).toFixed(0)} ps)\n总时钟周期数 = ${cycles.toFixed(2)} × 10⁹\nCPU 时间 = (IC × CPI) / f = ${time.toFixed(3)} s`;
   };
 
-  document.getElementById('btnFpEncode')?.addEventListener('click', runFp);
-  document.getElementById('fpPreset')?.addEventListener('change', runFp);
+  document.getElementById('btnFpEncode')?.addEventListener('click', ()=>runFp());
+  document.getElementById('fpPreset')?.addEventListener('change', ()=>runFp());
   document.getElementById('btnCacheSim')?.addEventListener('click', runCache);
   document.getElementById('btnPerfCalc')?.addEventListener('click', runPerf);
-  runFp(); runCache(); runPerf();
+  const speed=document.getElementById('speed')
+  speed.onclick=()=>{
+    const p=document.getElementById('share').valueAsNumber/100,k=document.getElementById('factor').valueAsNumber
+    document.getElementById('speedOut').textContent=p>=0&&p<=1&&k>0?'整体加速比 = 1 / (1 − '+p+' + '+p+' / '+k+') ≈ '+(1/(1-p+p/k)).toFixed(3):'占比为 0 至 100，倍数应大于零。'
+  }
+  speed.click();runFp(); runCache(); runPerf();
 }
