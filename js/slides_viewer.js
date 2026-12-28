@@ -71,16 +71,37 @@ export function openSlideReader(chOrKey = 'ch1', startPage = 1, decks = SLIDE_DE
   const totalEl = box.querySelector('#bookTotal');
   const imgEl = box.querySelector('#bookImg');
 
-  imgEl.onerror=()=>{box.querySelector('.slide-hint').textContent='本页尚未安装，请按 README 的本地资料说明生成。'}
-  imgEl.onload=()=>{box.querySelector('.slide-hint').textContent='点击图片放大，键盘左右键翻页。'}
+  const preloaded = new Set();
+  const preloadPage = (key, p, max) => {
+    if (p < 1 || p > max) return;
+    const u = slideUrl(key, p);
+    if (preloaded.has(u)) return;
+    preloaded.add(u);
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = u;
+  };
+
+  const hintEl = box.querySelector('.slide-hint');
+  imgEl.onerror = () => {
+    imgEl.style.opacity = '0.35';
+    hintEl.textContent = '本页图片暂不可用或尚未同步至服务器，可稍后重试或切换其他页面。';
+  };
+  imgEl.onload = () => {
+    imgEl.style.opacity = '1';
+    hintEl.textContent = '点击图片放大查看，键盘 ← / → 快速翻页（已预加载相邻页）。';
+  };
   const update = () => {
     const d = decks[curIdx];
     page = Math.max(1, Math.min(d.count, page));
     pageInp.max = String(d.count);
     pageInp.value = String(page);
     totalEl.textContent = String(d.count);
+    hintEl.textContent = '正在加载第 ' + page + ' 页…';
     imgEl.src = slideUrl(d.key, page);
     imgEl.alt = `${d.label} 第 ${page} 页`;
+    preloadPage(d.key, page + 1, d.count);
+    preloadPage(d.key, page - 1, d.count);
   };
 
   deckSel.onchange = () => { curIdx = Number(deckSel.value); page = 1; update(); };

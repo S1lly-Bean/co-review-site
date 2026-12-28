@@ -138,7 +138,7 @@ function stemHTML(q){
  return text.split(/<br\s*\/?>/i).map(line=>line.trim()).filter(Boolean).map(line=>'<p>'+line+'</p>').join('')
 }
 
-export function renderSolveQuestion(container, idx, onGoChapter,training='') {
+export function renderSolveQuestion(container, idx, onGoChapter, training = '', { pushHash = true } = {}) {
   if (!bankUI.set.length) bankUI.set = filteredBank();
   if (idx < 0 || idx >= bankUI.set.length) { renderBankDirectory(container, onGoChapter); return; }
   bankUI.mode = 'solve';
@@ -146,6 +146,12 @@ export function renderSolveQuestion(container, idx, onGoChapter,training='') {
   bankUI.offset = Math.floor(idx / 16) * 16;
 
   const q = bankUI.set[idx];
+  const targetHash = 'q/' + q.number;
+  if (location.hash.slice(1) !== targetHash) {
+    const url = location.pathname + location.search + '#' + targetHash;
+    if (pushHash) history.pushState(null, '', url);
+    else history.replaceState(null, '', url);
+  }
   const ch = CHAPTER_BY_ID[q.ch] || CHAPTER_META[0];
   state.recentQid = q.id;
   state.lastFilter = { ...bankUI.filter };
@@ -248,7 +254,11 @@ export function renderSolveQuestion(container, idx, onGoChapter,training='') {
     fb.scrollIntoView({block:'start'});
   };
 
-  container.querySelector('#btnBackToList').onclick = () => {renderBankDirectory(container, onGoChapter);scrollTo(0,0)};
+  container.querySelector('#btnBackToList').onclick = () => {
+    history.pushState(null, '', location.pathname + location.search + '#bank');
+    renderBankDirectory(container, onGoChapter);
+    scrollTo(0, 0);
+  };
   container.querySelector('#btnJumpCh').onclick = () => onGoChapter(q.ch);
   container.querySelector('#btnOpenChSlide').onclick = () => openSlideReader(q.deck||q.ch,q.slide||q.page||1);
   container.querySelector('#btnStarQ').onclick = e => {
@@ -262,12 +272,12 @@ export function renderSolveQuestion(container, idx, onGoChapter,training='') {
   container.querySelector('#btnShowExp').onclick = () => showExplanation(null);
   container.querySelector('#draftArea')?.addEventListener('input', e => { state.notes[draftKey] = e.target.value; saveState(); });
   container.querySelector('#noteArea')?.addEventListener('input', e => { state.notes[noteKey] = e.target.value; saveState(); });
-  container.querySelector('#btnPrevQ').onclick = () => renderSolveQuestion(container, idx - 1, onGoChapter,training);
-  container.querySelector('#btnRedoQ').onclick = () => renderSolveQuestion(container, idx, onGoChapter,training);
-  const next=container.querySelector('#btnNextQ')
-  if(training&&idx+1===bankUI.set.length){
-    next.textContent='完成并回到本组'
-    next.onclick=()=>container.querySelector('.backToPractice').click()
-  }else next.onclick=()=>renderSolveQuestion(container,idx+1,onGoChapter,training);
+  container.querySelector('#btnPrevQ').onclick = () => renderSolveQuestion(container, idx - 1, onGoChapter, training, { pushHash: false });
+  container.querySelector('#btnRedoQ').onclick = () => renderSolveQuestion(container, idx, onGoChapter, training, { pushHash: false });
+  const next = container.querySelector('#btnNextQ');
+  if (training && idx + 1 === bankUI.set.length) {
+    next.textContent = '完成并回到本组';
+    next.onclick = () => container.querySelector('.backToPractice').click();
+  } else next.onclick = () => renderSolveQuestion(container, idx + 1, onGoChapter, training, { pushHash: false });
   scrollTo(0, 0);
 }

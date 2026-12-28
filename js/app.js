@@ -82,10 +82,33 @@ function bindCommonClicks() {
   main.querySelectorAll('[data-drill-ch]').forEach(el => el.onclick = () => drill(el.dataset.drillCh, el.dataset.drillStatus || ''));
 }
 
-function go(tab, sub = '', scrollId = '') {
-  const currentLesson = tab===0 && sub.startsWith('step-') && BANK.find(q=>q.id===sub)
-  const anchor = sub.startsWith('training') ? sub : currentLesson ? 'lesson-'+(currentLesson.number-22) : tab===1 ? (sub||'formulas') : ''
-  if(location.hash || anchor) history.replaceState(null,'',location.pathname+location.search+(anchor?'#'+anchor:''))
+function routeToHash(tab, sub = '') {
+  if (tab === 0) {
+    if (!sub) return '';
+    if (sub.startsWith('step-')) {
+      const q = BANK.find(x => x.id === sub);
+      return q ? 'lesson-' + (q.number - 22) : '';
+    }
+    return sub;
+  }
+  if (tab === 1) return sub || 'formulas';
+  if (tab === 2) return sub || 'bank';
+  if (tab === 3) return 'labs';
+  if (tab === 4) return 'slides';
+  if (tab === 5) return 'wrong';
+  return '';
+}
+
+function syncHash(anchor, push = true) {
+  const cur = location.hash.slice(1);
+  if (cur === anchor) return;
+  const url = location.pathname + location.search + (anchor ? '#' + anchor : '');
+  if (push) history.pushState(null, '', url);
+  else history.replaceState(null, '', url);
+}
+
+function go(tab, sub = '', scrollId = '', { push = true } = {}) {
+  syncHash(routeToHash(tab, sub), push);
 
   curRoute = { tab, sub };
   renderNav(tab);
@@ -131,7 +154,16 @@ function go(tab, sub = '', scrollId = '') {
       history.replaceState(null,'','#'+id)
     });
   } else if (tab === 2) {
-    renderBankDirectory(main, id => go(0, id));
+    if (sub.startsWith('q/')) {
+      const num = Number(sub.slice(2));
+      bankUI.filter = { ch: '', kind: '', source: '', status: '', query: '' };
+      bankUI.set = [...BANK];
+      const idx = bankUI.set.findIndex(q => q.number === num);
+      if (idx >= 0) renderSolveQuestion(main, idx, id => go(0, id), '', { pushHash: false });
+      else renderBankDirectory(main, id => go(0, id));
+    } else {
+      renderBankDirectory(main, id => go(0, id));
+    }
   } else if (tab === 3) {
     main.innerHTML = (sub.startsWith('step-')?'<button class="link" data-step="'+sub+'">← 回到刚才的课</button>':'')+labs()+renderLabsHTML();
     bindMachines();
@@ -289,18 +321,24 @@ document.getElementById('syncBtn').onclick = () => openSyncModal({
 initThemeToggle();
 initSearch();
 updateSyncIndicator();
-function openStudyLink(){
- const anchor=location.hash.slice(1)
- if(anchor==='training'||(/^training-\d+$/.test(anchor)&&tracks[Number(anchor.slice(9))-1])){go(0,anchor);return}
- if(anchor==='formulas'||anchor==='table'||formulasData.sections.some(t=>t.id===anchor)){
-   go(1,anchor)
-   return
- }
- const lesson=/^lesson-(\d+)$/.exec(anchor)
- const step=lesson&&BANK.find(q=>q.number===22+Number(lesson[1])&&q.unit!=null)
- go(0,step?.id||'')
+function openStudyLink() {
+  const anchor = location.hash.slice(1);
+  const opts = { push: false };
+  if (!anchor || anchor === 'home') { go(0, '', '', opts); return; }
+  if (anchor === 'overview' || anchor === 'mock' || CHAPTER_BY_ID[anchor]) { go(0, anchor, '', opts); return; }
+  if (anchor === 'training' || (/^training-\d+$/.test(anchor) && tracks[Number(anchor.slice(9)) - 1])) { go(0, anchor, '', opts); return; }
+  if (anchor === 'formulas' || anchor === 'table' || formulasData.sections.some(t => t.id === anchor)) { go(1, anchor, '', opts); return; }
+  if (anchor === 'bank') { go(2, '', '', opts); return; }
+  if (/^q\/\d+$/.test(anchor)) { go(2, anchor, '', opts); return; }
+  if (anchor === 'labs') { go(3, '', '', opts); return; }
+  if (anchor === 'slides') { go(4, '', '', opts); return; }
+  if (anchor === 'wrong') { go(5, '', '', opts); return; }
+  const lesson = /^lesson-(\d+)$/.exec(anchor);
+  const step = lesson && BANK.find(q => q.number === 22 + Number(lesson[1]) && q.unit != null);
+  go(0, step?.id || '', '', opts);
 }
-window.addEventListener('hashchange',openStudyLink)
+window.addEventListener('hashchange', openStudyLink);
+window.addEventListener('popstate', openStudyLink);
 openStudyLink();
 
 // 静默检查云端会话
