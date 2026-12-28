@@ -171,3 +171,16 @@ hr{border:none;border-top:1px solid var(--stroke);margin:22px 0}
 .replay .slots i.current{background:#007a67;color:white}
 .replay p{margin:8px 0}
 @media(max-width:500px){.replay .slots{gap:2px}.replay .slots i{min-width:0;font-size:12px}.replay .slots span{min-width:max-content;margin-right:4px}}
+
+/* 入门课增强：选择题高频考点、内联真题巩固与精讲折叠笔记 */
+.examPoints{background:#fff8eb;border-left:3.5px solid #d97706;border-radius:10px;padding:14px 18px;margin:16px 0;color:#5c3409;font-size:15px}
+.examPoints>b{display:block;margin-bottom:6px;color:#9a4a00;font-size:15.5px}
+.examPoints ul{margin:0;padding-left:18px}
+.examPoints li{margin:6px 0;line-height:1.75}
+.miniDrill{margin:22px 0 16px;padding-top:16px;border-top:1px solid var(--stroke)}
+.miniQ{background:#f8fbff;border:1px solid #dbe6f7;border-radius:12px;padding:14px 16px;margin:12px 0}
+.miniStem{margin:6px 0 10px!important;font-size:15.5px;line-height:1.75!important}
+.deepNotes{margin:18px 0;border:1px solid var(--stroke);border-radius:12px;background:#f9fbff;padding:4px 16px}
+.deepNotes>summary{margin:10px 0;font-size:15px;color:#1d54c4}
+.deepBody{border-top:1px solid var(--stroke);padding:12px 0 6px;font-size:15px}
+.deepBody h3{font-size:17px;color:#173d7a;margin:8px 0 10px}

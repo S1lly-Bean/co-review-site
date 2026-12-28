@@ -3,7 +3,13 @@ import {formulaButton} from './formula_view.js'
 import {solution,vocabulary} from './tutor.js'
 import {feedback,prompts} from './scaffold.js'
 import {steps,units} from './data/path.js'
-import {BANK,CHAPTER_META} from './bank.js'
+import {lessonExtras} from './data/lesson_extras.js'
+import {ch1Data} from './data/ch1.js'
+import {ch2Data} from './data/ch2.js'
+import {ch3Data} from './data/ch3.js'
+import {ch4Data} from './data/ch4.js'
+import {ch5Data} from './data/ch5.js'
+import {BANK,BANK_BY_ID,CHAPTER_META} from './bank.js'
 import {state,saveState} from './state.js'
 import {openSlideReader} from './slides_viewer.js'
 
@@ -68,18 +74,69 @@ export function bits(){
  }
  el.querySelector('#resetBit').onclick=()=>{value=5;paint()};paint()
 }
+const ALL_CH_SECTIONS = Object.fromEntries(
+  [ch1Data, ch2Data, ch3Data, ch4Data, ch5Data].flatMap(d => d.sections.map(s => [s.id, s]))
+);
+
+function renderLessonExtras(id) {
+  const ex = lessonExtras[id];
+  if (!ex) return { pointsHtml: '', drillHtml: '', deepHtml: '' };
+
+  const pointsHtml = ex.points?.length
+    ? `<div class="examPoints"><b>🎯 选择题高频考点与易错辨析</b><ul>${ex.points.map(p => `<li>${p}</li>`).join('')}</ul></div>`
+    : '';
+
+  const qs = (ex.choiceIds || []).map(qid => BANK_BY_ID[qid]).filter(Boolean);
+  const drillHtml = qs.length
+    ? `<section class="miniDrill">
+        <div class="line" style="margin-bottom:8px">
+          <b>📝 本节历年真题单选巩固（${qs.length} 题）</b>
+          <small class="end">直接作答，错题自动收入错题本</small>
+        </div>
+        ${qs.map((q, qi) => {
+          const rec = state.log[q.id];
+          const tag = rec?.pass ? '<span class="yes-txt">✓ 已掌握</span>' : rec ? '<span class="no-txt">待重练</span>' : '未做';
+          return `<div class="miniQ" data-mq="${q.id}">
+            <div class="line" style="gap:8px;margin-bottom:6px">
+              <span class="tag tag-blue">${q.source}</span>
+              <small>${q.code}</small>
+              <small class="end" data-mq-st>${tag}</small>
+            </div>
+            <p class="miniStem"><b>${qi + 1}.</b> ${q.stem}</p>
+            <div class="answers">${q.options.map((opt, oi) => `<button type="button" data-mq-pick="${q.id}:${oi}">${'ABCD'[oi]}　${String(opt).replace(/^[A-D]\s*[.、．]\s*/i, '')}</button>`).join('')}</div>
+            <div class="miniFb" data-mq-fb="${q.id}"></div>
+          </div>`;
+        }).join('')}
+      </section>`
+    : '';
+
+  const secs = (ex.secIds || []).map(sid => ALL_CH_SECTIONS[sid]).filter(Boolean);
+  const deepHtml = secs.length
+    ? `<details class="deepNotes">
+        <summary>📖 展开本节精讲完整笔记与对比表（${secs.length} 节，考前吃透细节）</summary>
+        <div class="deepBody">${secs.map(s => `<h3>${s.title}</h3>${s.html}`).join('<hr>')}</div>
+      </details>`
+    : '';
+
+  return { pointsHtml, drillHtml, deepHtml };
+}
+
 export function lesson(id){
  const q=steps.find(s=>s.id===id),i=steps.indexOf(q),next=steps[i+1]
+ const {pointsHtml,drillHtml,deepHtml}=renderLessonExtras(id)
  return `<div class="page wide lesson"><div class="line"><button data-nav-tab="0">← 学习路线</button>${formulaButton(q)}<small class="end">第 ${i+1} / ${steps.length} 课</small></div>
  <div class="road"><section class="sheet"><small>${units[q.unit][0]}</small><h1>${q.title}</h1><p>${q.why}</p>
  ${i===0?'<div class="intro compact"><div id="bits"></div></div>':''}
  ${bridge(i)}
  <div class="worked"><b>看个例子</b><p>${q.example}</p></div>
+ ${pointsHtml}
  ${q.lab?`<button class="link" data-lab="${q.lab}">动手试试 · ${labNames[q.lab]} →</button>`:''}
- <hr><b>自己试一次</b>　<small>${q.code}</small><p>${q.stem}</p>${vocabulary(q)}
+ <hr><b>自己试一次（入门检验）</b>　<small>${q.code}</small><p>${q.stem}</p>${vocabulary(q)}
  <div class="answers">${q.options.map((v,j)=>`<button data-try="${j}">${'ABC'[j]}　${v}</button>`).join('')}</div>
  <div id="reason" role="status"></div>
  ${recall(i)}
+ ${drillHtml}
+ ${deepHtml}
  <div class="line lessonNav"><button class="link" id="hint">我还没懂</button>${i?to(steps[i-1],"上一课"):""}<div class="end">${next?to(next,'下一课 →'):'<button data-track="all">进入大题训练 →</button>'}</div></div></section>
  <aside><div class="unitIndex"><h3>本单元</h3>${row(q.unit).map(s=>to(s,(q===s?'正在学 · ':passed(s)?'✓ ':'')+s.title)).join('')}
  </div><hr><button class="link" data-open-deck="${q.ch}" data-page="${q.page}">看课件 · 第 ${q.ch[2]} 章 P${q.page} ↗</button>
@@ -104,6 +161,26 @@ export function bindLesson(id){
   reason.innerHTML='<p><b>'+(pass?'答对了！':'想想这一步。')+'</b> '+(pass?q.explain:feedback[index][answer>q.answer?answer-1:answer])+'</p><details><summary>查看完整思路</summary>'+solution(q)+'</details>'
   if(reason.getBoundingClientRect().bottom>innerHeight-80)reason.scrollIntoView({block:'center'})
  })
+ document.querySelectorAll('[data-mq-pick]').forEach(btn => {
+  btn.onclick = () => {
+   const [qid, rawIdx] = btn.dataset.mqPick.split(':');
+   const pick = Number(rawIdx);
+   const mq = BANK_BY_ID[qid];
+   if (!mq) return;
+   const ok = pick === mq.answer;
+   state.log[qid] = { answer: pick, pass: ok, revision: 2, t: Date.now() };
+   state.quizAnswers[qid] = pick;
+   saveState();
+   const card = btn.closest('.miniQ');
+   card.querySelectorAll('[data-mq-pick]').forEach((b, oi) => {
+    b.className = oi === mq.answer ? 'hit' : (oi === pick && !ok ? 'miss' : '');
+   });
+   const st = card.querySelector('[data-mq-st]');
+   if (st) st.innerHTML = ok ? '<span class="yes-txt">✓ 已掌握</span>' : '<span class="no-txt">✗ 已收进错题本</span>';
+   const fb = card.querySelector(`[data-mq-fb="${qid}"]`);
+   if (fb) fb.innerHTML = `<div class="worked" style="margin:10px 0 0"><b>${ok ? '✓ 答对了！' : '✗ 正确答案：' + 'ABCD'[mq.answer]}</b><div style="margin-top:6px">${mq.explain}</div></div>`;
+  };
+ });
 }
 function chapterAudio(i){
  const ids=[...new Set(row(i).map(q=>q.audio).filter(Boolean))]
