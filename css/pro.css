@@ -254,6 +254,105 @@
 }
 .lab-meta-item b { color: var(--ink); display: block; margin-bottom: 2px; }
 
+/* 交互实验顶部吸顶步骤控制条与紧凑排版 */
+#machines .lab-pace-bar {
+  position: sticky;
+  top: calc(var(--header-h) + 8px);
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-block: 0 12px;
+  padding-block: 9px;
+  padding-inline: 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+#machines .lab-pace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  gap: 10px;
+}
+#machines .lab-pace-counter {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  min-inline-size: 82px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#machines .lab-pace-counter b { color: var(--ink); }
+#machines .lab-pace-progress {
+  flex: 1 1 160px;
+  max-inline-size: 280px;
+  block-size: 6px;
+  border-radius: var(--r-pill);
+  background: var(--border);
+  overflow: clip;
+}
+#machines .lab-pace-progress > span {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  transition: inline-size .2s ease;
+}
+#machines .drawing {
+  margin-block-start: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+}
+#machines .drawing svg {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 840px;
+  margin-inline: auto;
+}
+#machines .lab-legend {
+  display: block;
+  margin-block: 6px 10px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+#machines .core-details {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+#machines .core-details .flow {
+  padding: 0;
+  line-height: 2.1;
+  font-size: 13.5px;
+}
+#machines .core-details .worked {
+  margin: 0;
+  padding: 10px 14px;
+}
+#machines .core-details .signals {
+  margin: 0;
+  gap: 6px;
+}
+@media (max-width: 640px) {
+  #machines .lab-pace-bar {
+    top: calc(var(--header-h) + 4px);
+    padding-inline: 10px;
+  }
+  #machines .lab-pace-actions {
+    inline-size: 100%;
+    justify-content: space-between;
+  }
+  #machines .lab-pace-progress {
+    max-inline-size: none;
+  }
+}
+
 /* ===== 6. 章节精讲右侧 TOC 与阅读设置 ===== */
 .chapter-shell {
   display: grid; grid-template-columns: minmax(0, 1fr) 230px;

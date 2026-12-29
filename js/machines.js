@@ -139,11 +139,21 @@ const table = (heads, rows) => `<div class="table-wrapper"><table><thead><tr>${h
 function walk(el, frames, draw, initial = 0) {
   let pos = initial;
   function paint() {
-    el.innerHTML = draw(pos) + `<div class="line pace" style="margin-top:12px"><button type="button" class="btn-outline btn-sm" ${pos === 0 ? 'disabled' : ''}>← 上一步</button><b style="min-width:60px;text-align:center">${pos + 1} / ${frames}</b><button type="button" class="primary btn-sm">${pos === frames - 1 ? '重新演示' : '下一步 →'}</button></div>`;
+    const pct = frames > 1 ? Math.round((pos / (frames - 1)) * 100) : 100;
+    const controls = `<div class="lab-pace-bar pace" role="toolbar" aria-label="步骤控制">
+      <div class="lab-pace-actions">
+        <button type="button" class="btn-outline btn-sm" data-walk="prev" ${pos === 0 ? 'disabled' : ''}>← 上一步</button>
+        <span class="lab-pace-counter" aria-live="polite">第 <b>${pos + 1}</b> / ${frames} 步</span>
+        <button type="button" class="primary btn-sm" data-walk="next">${pos === frames - 1 ? '重新演示 ↺' : '下一步 →'}</button>
+      </div>
+      <div class="lab-pace-progress" aria-hidden="true"><span style="inline-size:${pct}%"></span></div>
+    </div>`;
+    el.innerHTML = controls + `<div class="lab-walk-body">${draw(pos)}</div>`;
     bindImageFallbacks(el);
     const grid = el.querySelector('.table-wrapper');
     if (grid && grid.scrollWidth > grid.clientWidth) grid.scrollLeft = pos * 49;
-    const [prev, next] = el.querySelectorAll('.pace button');
+    const prev = el.querySelector('[data-walk="prev"]');
+    const next = el.querySelector('[data-walk="next"]');
     prev.onclick = () => { pos--; paint(); };
     next.onclick = () => { pos = (pos + 1) % frames; paint(); };
   }
@@ -239,8 +249,17 @@ function core() {
   const lines = ['PC 把 200 送到指令存储器。另一条线并行计算 PC + 4 = 204。', '取出指令。主控制器看操作码，决定使用哪些部件。', L ? '读出基址 x8 = 100。' : '读出 x8 = 100，x2 = 7。' + (S ? '注意把 7 留给内存写端。' : ''), calc,
     ...(M ? [L ? 'MemRead = 1，读出地址 108 中的数 42。' : 'MemWrite = 1，将 7 写入地址 108。不写寄存器，下一条 PC = 204。'] : []),
     ...(B ? ['Branch 与 Zero 同为 1 才跳。这里不相等，选 204 而非 216。'] : S ? [] : [L ? 'MemtoReg = 1，选内存的 42，不选地址 108。' : 'MemtoReg = 0，直接选 ALU 的结果。', 'RegWrite = 1，把 ' + (L ? 42 : v) + ' 存入 x5。下一条 PC = 204。'])];
-  walk(by('route'), stages.length, i => `${circuit(op, i)}<small>橙色为当前部件，绿色为已走过的数据线，虚线为控制信号。小屏可左右滑动。</small><div class="flow">${stages.map((s, j) => `<span class="${j === i ? 'now' : j < i ? 'past' : ''}">${s}</span>`).join(' → ')}</div>
-    <p class="worked">${lines[i]}</p><div class="signals">${signals.map((s, j) => `<code class="${codes[j] === '1' ? 'past' : ''}">${s} ${codes[j]}</code>`).join('')}</div><p class="sub">X 表示无关项。ALUOp 是两位编码。</p>${diagram(B ? 27 : L ? 26 : S ? 24 : 25)}`);
+  walk(by('route'), stages.length, i => `<div class="core-stage">
+      ${circuit(op, i)}
+      <small class="lab-legend">橙色为当前部件，绿色为已走过的数据线，虚线为控制信号。小屏可左右滑动。</small>
+    </div>
+    <div class="core-details">
+      <div class="flow">${stages.map((s, j) => `<span class="${j === i ? 'now' : j < i ? 'past' : ''}">${s}</span>`).join(' → ')}</div>
+      <p class="worked">${lines[i]}</p>
+      <div class="signals">${signals.map((s, j) => `<code class="${codes[j] === '1' ? 'past' : ''}">${s} ${codes[j]}</code>`).join('')}</div>
+      <p class="sub" style="margin:0">X 表示无关项。ALUOp 是两位编码。</p>
+    </div>
+    ${diagram(B ? 27 : L ? 26 : S ? 24 : 25)}`);
 }
 
 const cases = [
