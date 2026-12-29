@@ -1,40 +1,66 @@
-// 夜间模式 / 深色模式切换与持久化（支持跟随系统偏好 + 手动覆盖）
-const THEME_KEY = 'co_theme';
+// 主题切换系统：支持 浅色(light) / 夜间(dark) / 跟随系统(system) 三态，并持久化
+import { icon } from './icons.js';
 
-function getPreferredTheme() {
+const MODE_KEY = 'co_theme_mode';
+const LEGACY_KEY = 'co_theme';
+const MODES = ['system', 'light', 'dark'];
+const META = {
+  system: { label: '跟随系统', ico: 'monitor', nextTip: '当前：跟随系统（点击切换为浅色模式）' },
+  light:  { label: '浅色',     ico: 'sun',     nextTip: '当前：浅色模式（点击切换为夜间模式）' },
+  dark:   { label: '夜间',     ico: 'moon',    nextTip: '当前：夜间模式（点击切换为跟随系统）' }
+};
+
+function getSavedMode() {
   try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
+    const m = localStorage.getItem(MODE_KEY);
+    if (MODES.includes(m)) return m;
+    const old = localStorage.getItem(LEGACY_KEY);
+    if (old === 'dark' || old === 'light') return old;
   } catch {}
+  return 'system';
+}
+
+function resolveTheme(mode) {
+  if (mode === 'dark' || mode === 'light') return mode;
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-export function applyTheme(theme) {
-  const isDark = theme === 'dark';
-  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+export function applyTheme(mode = getSavedMode()) {
+  const actual = resolveTheme(mode);
+  const isDark = actual === 'dark';
+  document.documentElement.dataset.theme = actual;
+  document.documentElement.dataset.themeMode = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = isDark ? '#0f172a' : '#ffffff';
+  if (meta) meta.content = isDark ? '#0e1522' : '#ffffff';
+
   const btn = document.getElementById('themeToggle');
   if (btn) {
+    const info = META[mode] || META.system;
     btn.setAttribute('aria-pressed', String(isDark));
-    btn.title = isDark ? '切换为浅色模式' : '切换为夜间模式';
-    const lbl = btn.querySelector('.theme-label');
-    if (lbl) lbl.textContent = isDark ? '浅色' : '夜间';
+    btn.title = info.nextTip;
+    const icoEl = document.getElementById('themeIcon');
+    const lblEl = document.getElementById('themeLabel');
+    if (icoEl) icoEl.innerHTML = icon(info.ico, 16);
+    if (lblEl) lblEl.textContent = info.label;
   }
 }
 
 export function initThemeToggle() {
-  applyTheme(getPreferredTheme());
+  applyTheme(getSavedMode());
   const btn = document.getElementById('themeToggle');
   if (btn) {
     btn.onclick = () => {
-      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem(THEME_KEY, next); } catch {}
+      const cur = getSavedMode();
+      const next = MODES[(MODES.indexOf(cur) + 1) % MODES.length];
+      try {
+        localStorage.setItem(MODE_KEY, next);
+        if (next === 'system') localStorage.removeItem(LEGACY_KEY);
+        else localStorage.setItem(LEGACY_KEY, next);
+      } catch {}
       applyTheme(next);
     };
   }
-  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', e => {
-    try { if (localStorage.getItem(THEME_KEY)) return; } catch {}
-    applyTheme(e.matches ? 'dark' : 'light');
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+    if (getSavedMode() === 'system') applyTheme('system');
   });
 }

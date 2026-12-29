@@ -17,6 +17,11 @@ export function emptyState() {
     lastFilter: null,
     quizAnswers: {},
     wrongIds: [],
+    formulaStars: {},
+    formulaWeak: {},
+    wrongMeta: {},    // { [qid]: { firstAnswer, wrongCount, cause } }
+    recallPassed: {}, // { [lessonId]: true }
+    readPrefs: { size: 15.5, lh: 1.82 },
     updatedAt: 0
   };
 }
@@ -34,6 +39,16 @@ export function normalizeState(raw = {}) {
   if (raw.lastFilter && typeof raw.lastFilter === 'object') s.lastFilter = { ...raw.lastFilter };
   if (raw.quizAnswers && typeof raw.quizAnswers === 'object') s.quizAnswers = { ...raw.quizAnswers };
   if (Array.isArray(raw.wrongIds)) s.wrongIds = [...new Set(raw.wrongIds.filter(x => typeof x === 'string'))];
+  if (raw.formulaStars && typeof raw.formulaStars === 'object') s.formulaStars = { ...raw.formulaStars };
+  if (raw.formulaWeak && typeof raw.formulaWeak === 'object') s.formulaWeak = { ...raw.formulaWeak };
+  if (raw.wrongMeta && typeof raw.wrongMeta === 'object') s.wrongMeta = { ...raw.wrongMeta };
+  if (raw.recallPassed && typeof raw.recallPassed === 'object') s.recallPassed = { ...raw.recallPassed };
+  if (raw.readPrefs && typeof raw.readPrefs === 'object') {
+    s.readPrefs = {
+      size: Number(raw.readPrefs.size) || 15.5,
+      lh: Number(raw.readPrefs.lh) || 1.82
+    };
+  }
   // 兼容旧版 wrongIds -> log
   for (const wid of s.wrongIds) {
     if (!s.log[wid]) s.log[wid] = { pass: false, answer: '', t: 1 };
@@ -49,6 +64,31 @@ export function normalizeState(raw = {}) {
   s.wrongIds=Object.keys(s.log).filter(id=>s.log[id]?.pass===false)
   s.updatedAt = Number(raw.updatedAt || 0);
   return s;
+}
+
+export function recordAttempt(qid, { pass, answer }) {
+  const meta = state.wrongMeta[qid] || { firstAnswer: undefined, wrongCount: 0, cause: '' };
+  if (meta.firstAnswer === undefined && answer !== undefined && answer !== '') {
+    meta.firstAnswer = answer;
+  }
+  if (!pass) meta.wrongCount = (meta.wrongCount || 0) + 1;
+  state.wrongMeta[qid] = meta;
+  state.log[qid] = { answer, pass: !!pass, revision: 2, t: Date.now() };
+  if (typeof answer === 'number') state.quizAnswers[qid] = answer;
+  saveState();
+}
+
+export function getMasteryLevel(q) {
+  const rec = state.log[q.id];
+  if (q.unit != null) {
+    if (state.recallPassed[q.id] && rec?.pass) return 4;
+    if (rec?.pass) return 3;
+    if (rec) return 2;
+    return 0;
+  }
+  if (rec?.pass) return 3;
+  if (rec) return 2;
+  return 0;
 }
 
 export let state = emptyState();
@@ -89,6 +129,18 @@ export function mergeStates(a, b) {
   for (const [k, v] of Object.entries(inc.stars)) if (v) m.stars[k] = true;
   for (const [k, v] of Object.entries(inc.notes)) if (v && (!m.notes[k] || v.length > m.notes[k].length)) m.notes[k] = v;
   for (const [k, v] of Object.entries(inc.doneChapters)) if (v) m.doneChapters[k] = true;
+  for (const [k, v] of Object.entries(inc.formulaStars || {})) if (v) m.formulaStars[k] = true;
+  for (const [k, v] of Object.entries(inc.formulaWeak || {})) if (v) m.formulaWeak[k] = true;
+  for (const [k, v] of Object.entries(inc.recallPassed || {})) if (v) m.recallPassed[k] = true;
+  for (const [k, v] of Object.entries(inc.wrongMeta || {})) {
+    if (!v) continue;
+    const prev = m.wrongMeta[k] || {};
+    m.wrongMeta[k] = {
+      firstAnswer: prev.firstAnswer !== undefined ? prev.firstAnswer : v.firstAnswer,
+      wrongCount: Math.max(prev.wrongCount || 0, v.wrongCount || 0),
+      cause: v.cause || prev.cause || ''
+    };
+  }
   m.quizAnswers = { ...m.quizAnswers, ...inc.quizAnswers };
   m.wrongIds = Object.entries(m.log).filter(([, v]) => v && v.pass === false).map(([k]) => k);
   if (inc.recentQid) m.recentQid = inc.recentQid;

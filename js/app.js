@@ -1,7 +1,9 @@
 import {tracks,directory,workshop,bindTraining} from './training.js'
 import {renderFormulas,openFormula} from './formula_view.js'
 import {bindReplay} from './replay.js'
-// 主入口：双端导航（顶栏 + 移动端底栏）、视图路由、全局搜索与记录同步
+import { icon } from './icons.js';
+import { hydrateAudioCards, bindImageFallbacks } from './math_render.js';
+// 主入口：左侧可折叠学习导航 + 移动端底栏 + 视图路由 + 全局搜索 + 记录同步
 import { overviewData } from './data/overview.js';
 import { ch1Data } from './data/ch1.js';
 import { ch2Data } from './data/ch2.js';
@@ -10,13 +12,13 @@ import { ch4Data } from './data/ch4.js';
 import { ch5Data } from './data/ch5.js';
 import { ch6Data } from './data/ch6.js';
 import { formulasData } from './data/formulas.js';
-import { BANK, CHAPTER_BY_ID } from './bank.js';
+import { BANK, CHAPTER_BY_ID, CHAPTER_META, countMastered } from './bank.js';
 import { state, saveState, applyServerState, updateSyncIndicator } from './state.js';
 import { fetchSession } from './auth.js';
 import { openSyncModal } from './sync_modal.js';
 import { initThemeToggle } from './theme.js';
 import { openSlideReader, renderSlidesGalleryHTML } from './slides_viewer.js';
-import { renderChapterHTML, renderStaticDocHTML } from './home_view.js';
+import { renderChapterHTML, bindChapterReader, renderStaticDocHTML } from './home_view.js';
 import { bankUI, renderBankDirectory, renderSolveQuestion } from './past_exams.js';
 import { renderWrongBookHTML, bindWrongBookActions } from './wrongbook.js';
 import { renderLabsHTML, bindLabEvents } from './tools.js';
@@ -24,6 +26,7 @@ import { renderLabsHTML, bindLabEvents } from './tools.js';
 import {home,bits,lesson,bindLesson,paper,library,analysis} from './learn.js'
 import {labs,bindMachines} from './machines.js'
 import {mock} from './mock.js'
+import {steps} from './data/path.js'
 const PAGES = { overview: overviewData, ch1: ch1Data, ch2: ch2Data, ch3: ch3Data, ch4: ch4Data, ch5: ch5Data, ch6: ch6Data, formulas: formulasData };
 const ALL_SECTION_IDS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'].flatMap(id => PAGES[id].sections.map(s => s.id));
 const main = document.getElementById('mainContent');
@@ -31,30 +34,99 @@ const main = document.getElementById('mainContent');
 bindReplay(main)
 
 const NAV_ITEMS = [
-  { id: 0, label: '学习路线', short: '学习', svg: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20" stroke="currentColor" stroke-width="1.8"/>' },
-  { id: 1, label: '公式速查', short: '公式', svg: '<path d="M5 4h14M8 4v16M16 4v16M5 20h14M10 10h4M10 14h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 2, label: '分题练习', short: '题库', svg: '<rect x="4" y="3" width="16" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 3, label: '交互实验', short: '实验', svg: '<rect x="3" y="4" width="18" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M10 8.5l4.5 2.5-4.5 2.5v-5Z" fill="currentColor"/><path d="M8 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 4, label: '课件总馆', short: '课件', svg: '<path d="M6 3h8l4 4v14H6V3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 5, label: '错题本', short: '错题', svg: '<path d="M12 4.5l2.3 4.7 5.2.7-3.8 3.6.9 5.2L12 16.2 7.4 18.7l.9-5.2-3.8-3.6 5.2-.7L12 4.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' }
+  { id: 0, label: '学习路线', short: '学习', ico: 'book' },
+  { id: 1, label: '公式中心', short: '公式', ico: 'sigma' },
+  { id: 2, label: '题库练习', short: '题库', ico: 'listChecks' },
+  { id: 3, label: '交互实验', short: '实验', ico: 'flask' },
+  { id: 4, label: '课件与原卷', short: '课件', ico: 'slides' },
+  { id: 5, label: '错题与掌握', short: '错题', ico: 'bookmark' }
 ];
 
 let curRoute = { tab: 0, sub: '' };
 
-function renderNav(activeTab) {
-  const top = document.getElementById('topNav');
-  const bot = document.getElementById('bottomNav');
-  if (!top.dataset.ready) {
-    top.innerHTML = NAV_ITEMS.map(it => `<button type="button" data-tab="${it.id}">${it.label}</button>`).join('');
-    bot.innerHTML = NAV_ITEMS.map(it => `<button type="button" data-tab="${it.id}"><svg viewBox="0 0 24 24" fill="none">${it.svg}</svg><span>${it.short}</span></button>`).join('');
-    top.dataset.ready = '1';
-    document.querySelectorAll('#topNav button, #bottomNav button').forEach(b => {
-      b.onclick = () => go(Number(b.dataset.tab));
-    });
+function updateBreadcrumb(tab, sub) {
+  const crumb = document.getElementById('headerCrumb');
+  if (!crumb) return;
+  const tabName = NAV_ITEMS.find(x => x.id === tab)?.label || '学习路线';
+  let detail = '';
+  if (tab === 0) {
+    if (!sub) detail = '首页总览';
+    else if (sub === 'overview') detail = '考试大纲与范围';
+    else if (sub === 'training') detail = '14 组大题专项训练';
+    else if (sub.startsWith('training-')) detail = `专项训练 #${sub.slice(9)}`;
+    else if (sub.startsWith('step-')) {
+      const q = BANK.find(x => x.id === sub);
+      detail = q ? `第 ${q.number - 22} 课 · ${q.title}` : '零基础入门课';
+    } else if (sub === 'mock') detail = '闭卷模拟考试';
+    else if (CHAPTER_BY_ID[sub]) detail = `第 ${CHAPTER_BY_ID[sub].num} 章 · ${CHAPTER_BY_ID[sub].short}`;
+  } else if (tab === 2 && sub.startsWith('q/')) {
+    detail = `单题精练 #${sub.slice(2)}`;
   }
-  document.querySelectorAll('#topNav button, #bottomNav button').forEach(b => {
+  crumb.innerHTML = detail ? `<span>${tabName}</span>${icon('chevronRight', 13)}<strong>${detail}</strong>` : `<strong>${tabName}</strong>`;
+}
+
+function renderNav(activeTab) {
+  const side = document.getElementById('appSidebar');
+  const bot = document.getElementById('bottomNav');
+  const wrongCnt = BANK.filter(q => state.log[q.id]?.pass === false).length;
+  const masteredCnt = countMastered(BANK, state.log);
+  const lessonDone = steps.filter(s => state.log[s.id]?.pass).length;
+  const pct = Math.round((masteredCnt / BANK.length) * 100);
+
+  if (side) {
+    side.innerHTML = `
+      <div>
+        <div class="nav-group-title">核心学习</div>
+        <div class="side-nav-list">
+          ${NAV_ITEMS.map(it => {
+            let badge = '';
+            if (it.id === 0) badge = `<span class="side-badge">${lessonDone}/${steps.length}</span>`;
+            if (it.id === 2) badge = `<span class="side-badge">${masteredCnt}/${BANK.length}</span>`;
+            if (it.id === 5 && wrongCnt > 0) badge = `<span class="side-badge warn">${wrongCnt}</span>`;
+            const active = it.id === activeTab && !(activeTab === 0 && (curRoute.sub === 'training' || curRoute.sub.startsWith('training-') || curRoute.sub === 'mock' || CHAPTER_BY_ID[curRoute.sub]));
+            return `<button type="button" class="side-item${active ? ' active' : ''}" data-side-tab="${it.id}">${icon(it.ico, 17)}<span>${it.label}</span>${badge}</button>`;
+          }).join('')}
+        </div>
+      </div>
+      <div>
+        <div class="nav-group-title">专项与冲刺</div>
+        <div class="side-nav-list">
+          <button type="button" class="side-item${curRoute.tab === 0 && (curRoute.sub === 'training' || curRoute.sub.startsWith('training-')) ? ' active' : ''}" data-side-sub="training">${icon('target', 17)}<span>大题专项训练</span><span class="side-badge">14组</span></button>
+          <button type="button" class="side-item${curRoute.tab === 0 && curRoute.sub === 'mock' ? ' active' : ''}" data-side-sub="mock">${icon('award', 17)}<span>模拟考试</span></button>
+          <button type="button" class="side-item${curRoute.tab === 0 && curRoute.sub === 'overview' ? ' active' : ''}" data-side-sub="overview">${icon('fileText', 17)}<span>考纲与范围</span></button>
+        </div>
+      </div>
+      <div>
+        <div class="nav-group-title">五章知识精讲</div>
+        <div class="side-nav-list">
+          ${CHAPTER_META.slice(0, 5).map(c => `<button type="button" class="side-item${curRoute.tab === 0 && curRoute.sub === c.id ? ' active' : ''}" data-side-ch="${c.id}">${icon('layers', 16)}<span>第${c.num}章 · ${c.short}</span>${state.doneChapters[c.id] ? `<span class="side-badge">${icon('check', 12)}</span>` : ''}</button>`).join('')}
+        </div>
+      </div>
+      <div class="side-progress">
+        <div class="line" style="justify-content:space-between;gap:6px">
+          <b>总体掌握进度</b><span>${pct}%</span>
+        </div>
+        <div class="side-progress-bar"><div style="width:${pct}%"></div></div>
+        <div>入门课 ${lessonDone}/${steps.length} · 题库 ${masteredCnt}/${BANK.length}</div>
+      </div>`;
+    side.querySelectorAll('[data-side-tab]').forEach(b => b.onclick = () => { closeMobileSidebar(); go(Number(b.dataset.sideTab)); });
+    side.querySelectorAll('[data-side-sub]').forEach(b => b.onclick = () => { closeMobileSidebar(); go(0, b.dataset.sideSub); });
+    side.querySelectorAll('[data-side-ch]').forEach(b => b.onclick = () => { closeMobileSidebar(); go(0, b.dataset.sideCh); });
+  }
+
+  if (bot && !bot.dataset.ready) {
+    bot.innerHTML = NAV_ITEMS.map(it => `<button type="button" data-tab="${it.id}">${icon(it.ico, 20)}<span>${it.short}</span></button>`).join('');
+    bot.dataset.ready = '1';
+    bot.querySelectorAll('button').forEach(b => { b.onclick = () => go(Number(b.dataset.tab)); });
+  }
+  bot?.querySelectorAll('button').forEach(b => {
     b.classList.toggle('active', Number(b.dataset.tab) === activeTab);
   });
+  updateBreadcrumb(activeTab, curRoute.sub);
+}
+
+function closeMobileSidebar() {
+  document.body.classList.remove('sidebar-open');
 }
 
 function drill(ch = '', status = '') {
@@ -128,6 +200,7 @@ function go(tab, sub = '', scrollId = '', { push = true } = {}) {
       state.lastChapter = sub;
       saveState();
       main.innerHTML = renderChapterHTML(sub, PAGES[sub]);
+      bindChapterReader(main, sub);
       main.querySelectorAll('[data-mastery]').forEach(cb => {
         cb.onchange = () => {
           const set = new Set(state.mastery);
@@ -165,14 +238,14 @@ function go(tab, sub = '', scrollId = '', { push = true } = {}) {
       renderBankDirectory(main, id => go(0, id));
     }
   } else if (tab === 3) {
-    main.innerHTML = (sub.startsWith('step-')?'<button class="link" data-step="'+sub+'">← 回到刚才的课</button>':'')+labs()+renderLabsHTML();
-    bindMachines();
+    main.innerHTML = (sub.startsWith('step-')?'<button class="link" data-step="'+sub+'">← 回到刚才的课</button>':'')+labs(scrollId);
+    bindMachines(scrollId);
     bindLabEvents();
   } else if (tab === 4) {
-    main.innerHTML = renderSlidesGalleryHTML()+'<section class="page wide"><h2>近年原卷与答案</h2><p>卷中可能包含 MIPS、输入输出等非本次重点内容。标有答案的文件可能直接显示解答。</p><div id="paperShelf"></div></section>';library();
+    main.innerHTML = renderSlidesGalleryHTML()+'<section class="page wide"><h2>近年原卷与参考解答</h2><p class="sub">卷中可能包含 MIPS、输入输出等非本次重点内容。标有答案的文件会直接展示解答。</p><div id="paperShelf"></div></section>';library();
     bindCommonClicks();
   } else if (tab === 5) {
-    main.innerHTML = renderWrongBookHTML();main.querySelector(".page").insertAdjacentHTML("beforeend",analysis());
+    main.innerHTML = renderWrongBookHTML();main.querySelector(".page")?.insertAdjacentHTML("beforeend",analysis());
     bindCommonClicks();
     bindWrongBookActions(main, {
       onDrill: (ch, st) => drill(ch, st),
@@ -186,7 +259,13 @@ function go(tab, sub = '', scrollId = '', { push = true } = {}) {
     });
   }
 
-  if (scrollId) {
+  if (tab !== 0 || (!sub.startsWith('step-') && !CHAPTER_BY_ID[sub])) {
+    document.body.classList.remove('focus-mode');
+  }
+  hydrateAudioCards(main);
+  bindImageFallbacks(main);
+
+  if (scrollId && tab !== 3) {
     setTimeout(() => document.getElementById(scrollId)?.scrollIntoView({ behavior: 'smooth' }), 40);
   } else {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -280,9 +359,9 @@ const SEARCH_INDEX = [
   ...BANK.map(q => ({ kind: 'q', qid: q.id, pageTitle: `${q.source} · ${q.kind}`, title: q.title, text: q._search }))
 ];
 
-function initSearch() {
-  const input = document.getElementById('globalSearch');
-  const box = document.getElementById('searchResults');
+function bindSearchPair(inputId, boxId, onDone) {
+  const input = document.getElementById(inputId);
+  const box = document.getElementById(boxId);
   if (!input || !box) return;
   input.oninput = () => {
     const q = input.value.trim().toLowerCase();
@@ -296,6 +375,7 @@ function initSearch() {
       btn.onclick = () => {
         const h = hits[Number(btn.dataset.hi)];
         box.hidden = true; input.value = '';
+        onDone?.();
         if (h.kind === 'q') {
           bankUI.filter = { ch: '', kind: '', source: '', status: '', query: '' };
           go(2);
@@ -309,7 +389,48 @@ function initSearch() {
       };
     });
   };
-  document.addEventListener('click', e => { if (!e.target.closest('.header-search')) box.hidden = true; });
+}
+
+function initSearch() {
+  bindSearchPair('globalSearch', 'searchResults');
+  const mobBar = document.getElementById('mobileSearchBar');
+  const mobBtn = document.getElementById('mobileSearchBtn');
+  bindSearchPair('mobileGlobalSearch', 'mobileSearchResults', () => {
+    mobBar?.classList.remove('open');
+    mobBtn?.setAttribute('aria-expanded', 'false');
+  });
+  mobBtn?.addEventListener('click', () => {
+    const open = mobBar.classList.toggle('open');
+    mobBtn.setAttribute('aria-expanded', String(open));
+    if (open) document.getElementById('mobileGlobalSearch')?.focus();
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.header-search') && !e.target.closest('.mobile-search-wrap') && !e.target.closest('#mobileSearchBtn')) {
+      document.getElementById('searchResults')?.setAttribute('hidden', '');
+      document.getElementById('mobileSearchResults')?.setAttribute('hidden', '');
+    }
+  });
+}
+
+function initSidebarShell() {
+  const btn = document.getElementById('sidebarToggle');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  btn?.addEventListener('click', () => {
+    if (window.innerWidth <= 1024) {
+      const open = document.body.classList.toggle('sidebar-open');
+      btn.setAttribute('aria-expanded', String(open));
+    } else {
+      const collapsed = document.body.classList.toggle('sidebar-collapsed');
+      btn.setAttribute('aria-expanded', String(!collapsed));
+    }
+  });
+  backdrop?.addEventListener('click', closeMobileSidebar);
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeMobileSidebar();
+      document.getElementById('mobileSearchBar')?.classList.remove('open');
+    }
+  });
 }
 
 document.getElementById('brandHomeBtn').onclick = () => go(0);
@@ -319,6 +440,7 @@ document.getElementById('syncBtn').onclick = () => openSyncModal({
 });
 
 initThemeToggle();
+initSidebarShell();
 initSearch();
 updateSyncIndicator();
 function openStudyLink() {

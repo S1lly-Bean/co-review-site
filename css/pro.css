@@ -1,0 +1,469 @@
+/* 专业教育平台模块样式：首页路径、五阶段入门课、公式中心、左右分栏做题、实验工作台、错题诊断、阅读器 */
+
+/* ===== 1. 首页重设计（新手引导 + 老用户续学 + 知识依赖路径） ===== */
+.home-wrap { max-width: 1080px; margin: 0 auto; }
+.home-hero {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, .9fr);
+  gap: 24px; align-items: stretch;
+  padding: 28px; border-radius: var(--r-lg);
+  background: var(--surface); border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs); margin-bottom: 24px;
+}
+.home-kicker {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 650; color: var(--primary);
+  background: var(--primary-soft); padding: 4px 10px; border-radius: var(--r-pill);
+  margin-bottom: 10px;
+}
+.home-hero h1 { margin: 0 0 10px; font-size: clamp(24px, 2.5vw, 31px); }
+.home-lead { color: var(--ink-2); font-size: 15px; line-height: 1.75; margin: 0 0 18px; }
+.home-cta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.home-side-box {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: 18px;
+  display: flex; flex-direction: column; justify-content: center; gap: 10px;
+}
+.home-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .85fr); gap: 22px; align-items: start; }
+
+/* 课程关系图与纵向学习路线 */
+.course-map {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+  margin: 14px 0 20px;
+}
+.map-node {
+  padding: 10px 11px; border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--border);
+  text-align: left; transition: border-color .14s, background .14s;
+}
+.map-node:hover { border-color: var(--primary); background: var(--surface-hover); }
+.map-node span { display: block; font-size: 11.5px; font-weight: 700; color: var(--primary); }
+.map-node b { display: block; font-size: 13.5px; margin: 2px 0; color: var(--ink); }
+.map-node small { display: block; font-size: 11.5px; color: var(--ink-3); line-height: 1.4; }
+
+.path-list { display: flex; flex-direction: column; gap: 10px; }
+.path-node {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 14px; align-items: start;
+  padding: 15px 16px; border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--border);
+  transition: border-color .14s;
+}
+.path-node.is-next { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent); }
+.path-node.is-done { border-color: var(--success-border); }
+.path-idx {
+  width: 36px; height: 36px; border-radius: var(--r-md);
+  display: grid; place-items: center; font-weight: 700; font-size: 13px;
+  background: var(--surface-2); color: var(--ink-2);
+}
+.path-node.is-next .path-idx { background: var(--primary); color: #fff; }
+.path-node.is-done .path-idx { background: var(--success-bg); color: var(--success); }
+.path-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 12.5px; color: var(--ink-3); }
+.path-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+
+/* 侧栏任务卡 */
+.task-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: 16px 18px; margin-bottom: 14px;
+}
+.task-card h3 { font-size: 15px; display: flex; align-items: center; gap: 7px; margin: 0 0 10px; }
+.task-item {
+  width: 100%; text-align: left; padding: 11px 12px;
+  border-radius: var(--r-md); background: var(--surface-2);
+  border: 1px solid var(--border); margin-bottom: 8px;
+  transition: border-color .14s, background .14s;
+}
+.task-item:hover { border-color: var(--primary); background: var(--surface-hover); }
+.task-item strong { display: block; font-size: 14px; color: var(--ink); }
+.task-item span { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+
+/* ===== 2. 五阶段入门课 ===== */
+.lesson-topbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.stage-nav {
+  display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 18px;
+  padding: 6px; border-radius: var(--r-md);
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.stage-pill {
+  flex: 1; min-width: 110px; min-height: 36px; padding: 6px 10px;
+  border-radius: var(--r-sm); font-size: 13px; font-weight: 550;
+  color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.stage-pill:hover { background: var(--surface); color: var(--ink); }
+.stage-pill.active { background: var(--surface); color: var(--primary); font-weight: 650; box-shadow: var(--shadow-xs); }
+.stage-block {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: 22px; margin-bottom: 16px;
+}
+.stage-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--primary);
+  margin-bottom: 8px; letter-spacing: .02em;
+}
+.step-cards { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.step-card {
+  border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--surface-2); overflow: hidden;
+}
+.step-card summary {
+  padding: 11px 14px; margin: 0; font-size: 14.5px; color: var(--ink);
+  display: flex; align-items: center; gap: 8px;
+}
+.step-card[open] summary { border-bottom: 1px solid var(--border); background: var(--surface); }
+.step-card-body { padding: 12px 14px; font-size: 14.5px; color: var(--ink-2); line-height: 1.75; }
+.stuck-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-strong);
+}
+.stuck-drawer {
+  margin-top: 10px; padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--ink);
+}
+.mastery-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: var(--r-pill);
+  font-size: 12px; font-weight: 650;
+  background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--border);
+}
+.mastery-pill.lv2 { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+.mastery-pill.lv3, .mastery-pill.lv4 { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+
+@media (max-width: 900px) {
+  .home-hero, .home-grid { grid-template-columns: 1fr; }
+  .course-map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .home-hero { padding: 18px; }
+  .path-node { grid-template-columns: 34px minmax(0, 1fr); }
+  .path-actions { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; }
+  .course-map { grid-template-columns: 1fr; }
+}
+
+/* ===== 3. 公式中心四模式（零基础 / 考前速查 / 公式记忆 / 交互计算） ===== */
+.fm-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.fm-tabs {
+  display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.fm-tabs button {
+  min-height: 36px; padding: 6px 13px; border-radius: var(--r-sm);
+  font-size: 13.5px; font-weight: 550; color: var(--ink-2);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.fm-tabs button[aria-pressed="true"] {
+  background: var(--surface); color: var(--primary); font-weight: 650;
+  box-shadow: var(--shadow-xs);
+}
+.fm-math-box {
+  padding: 18px 20px; margin: 14px 0; border-radius: var(--r-md);
+  background: var(--math-bg); border: 1px solid var(--math-border);
+  color: var(--ink); font-size: 19px; overflow-x: auto;
+}
+.fm-meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px; margin: 14px 0;
+}
+.fm-meta-box {
+  padding: 12px 14px; border-radius: var(--r-md);
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 13.5px; color: var(--ink-2);
+}
+.fm-meta-box b { display: block; color: var(--ink); margin-bottom: 4px; font-size: 13px; }
+.fm-table-row {
+  display: grid; grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.4fr) auto;
+  gap: 12px; align-items: center;
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+}
+.fm-table-row:last-child { border-bottom: none; }
+.fm-table-row:hover { background: var(--surface-hover); }
+.fm-mem-card {
+  padding: 20px; border-radius: var(--r-lg);
+  background: var(--surface); border: 1px solid var(--border);
+}
+.fm-blur { filter: blur(9px); user-select: none; transition: filter .2s; cursor: pointer; }
+.fm-blur.revealed { filter: none; user-select: auto; }
+.fm-calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 12px 0; }
+.fm-calc-steps {
+  margin-top: 14px; padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 14px; line-height: 1.8;
+}
+/* 修复移动端 formula select 下拉箭头异常换行 */
+.fmSelect { width: 100%; max-width: 100%; display: block; }
+
+/* ===== 4. 单题左右分栏工作台与大题交互组件 ===== */
+.solve-shell { max-width: 1240px; margin: 0 auto; }
+.solve-split {
+  display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  gap: 20px; align-items: start;
+}
+.solve-left {
+  position: sticky; top: calc(var(--header-h) + 14px);
+  max-height: calc(100dvh - var(--header-h) - 28px);
+  overflow-y: auto;
+}
+.solve-mobile-tabs { display: none; gap: 6px; margin-bottom: 12px; }
+.solve-mobile-tabs button {
+  flex: 1; min-height: 40px; border-radius: var(--r-md);
+  border: 1px solid var(--border); background: var(--surface);
+  font-weight: 600; color: var(--ink-2);
+}
+.solve-mobile-tabs button.active {
+  background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border);
+}
+.widget-box {
+  margin: 14px 0; padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.widget-box h4 { margin: 0 0 8px; font-size: 14px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.widget-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.widget-table th, .widget-table td {
+  border: 1px solid var(--border); padding: 6px 8px; text-align: center;
+}
+.widget-table th { background: var(--surface); font-weight: 600; }
+.widget-table input { width: 100%; min-width: 56px; min-height: 32px; padding: 4px 6px; text-align: center; font-size: 13px; }
+
+/* ===== 5. 宽屏交互实验工作台 ===== */
+.lab-shell { max-width: 1180px; margin: 0 auto; }
+.lab-switcher {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px;
+}
+.lab-tab {
+  min-height: 38px; padding: 7px 13px; border-radius: var(--r-md);
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--ink-2); font-size: 13.5px; font-weight: 550;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.lab-tab:hover { border-color: var(--primary); color: var(--primary); }
+.lab-tab.active {
+  background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600;
+}
+.lab-meta-bar {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px; margin-bottom: 16px;
+}
+.lab-meta-item {
+  padding: 10px 13px; border-radius: var(--r-md);
+  background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; color: var(--ink-2);
+}
+.lab-meta-item b { color: var(--ink); display: block; margin-bottom: 2px; }
+
+/* ===== 6. 章节精讲右侧 TOC 与阅读设置 ===== */
+.chapter-shell {
+  display: grid; grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 24px; align-items: start; max-width: 1160px; margin: 0 auto;
+}
+.chapter-toc {
+  position: sticky; top: calc(var(--header-h) + 16px);
+  padding: 14px; border-radius: var(--r-lg);
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 13px;
+}
+.chapter-toc h4 { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.toc-btn {
+  width: 100%; text-align: left; padding: 6px 8px; border-radius: var(--r-sm);
+  color: var(--ink-2); font-size: 13px; line-height: 1.45; display: block; margin-bottom: 2px;
+}
+.toc-btn:hover { background: var(--surface-2); color: var(--ink); }
+.toc-btn.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.read-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--border); margin-bottom: 14px;
+}
+.read-progress {
+  position: fixed; left: 0; top: var(--header-h); height: 2.5px;
+  background: var(--primary); z-index: 39; transition: width .1s linear;
+}
+
+/* ===== 7. 错题本原因分类与掌握等级 ===== */
+.cause-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cause-chip {
+  min-height: 30px; padding: 3px 10px; border-radius: var(--r-pill);
+  border: 1px solid var(--border); background: var(--surface-2);
+  font-size: 12px; color: var(--ink-2);
+}
+.cause-chip.active {
+  background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); font-weight: 600;
+}
+.lv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+.lv-card {
+  padding: 12px 14px; border-radius: var(--r-md);
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.lv-card strong { display: block; font-size: 20px; color: var(--ink); }
+.lv-card span { font-size: 12.5px; color: var(--ink-3); }
+
+@media (max-width: 1080px) {
+  .chapter-shell { grid-template-columns: 1fr; }
+  .chapter-toc { display: none; }
+}
+@media (max-width: 960px) {
+  .solve-split { grid-template-columns: 1fr; }
+  .solve-left { position: static; max-height: none; }
+  .solve-mobile-tabs { display: flex; }
+  .solve-split.mob-tab-work .solve-left { display: none; }
+  .solve-split.mob-tab-stem .solve-right { display: none; }
+  .fm-table-row { grid-template-columns: 1fr; gap: 6px; }
+}
+
+/* ===== 8. 多断点移动端与深色模式精细打磨 ===== */
+.courseRow {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 46px; padding: 11px 14px;
+}
+.courseRow span, .courseRow b {
+  white-space: normal; word-break: break-word; text-align: left; line-height: 1.45;
+}
+.courseRow small { flex: none; white-space: nowrap; }
+
+.fmFilter { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.fmSelect {
+  appearance: auto; width: 100%; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.bottom-nav {
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.bottom-nav button {
+  min-height: 48px;
+}
+
+/* 深色模式下按钮与高亮状态对比度兜底 */
+html[data-theme="dark"] .primary,
+html[data-theme="dark"] .btn {
+  background: #2b6be6; color: #f8fbff;
+}
+html[data-theme="dark"] .primary:hover,
+html[data-theme="dark"] .btn:hover {
+  background: #3d7cf0; color: #ffffff;
+}
+html[data-theme="dark"] .lab-tab.active {
+  background: #2b6be6; border-color: #2b6be6; color: #ffffff;
+}
+html[data-theme="dark"] .switches button[aria-pressed="true"] {
+  background: #1a3a6b; border-color: #6aa3ff; color: #eff6ff;
+}
+
+/* 320px - 480px 小屏专项适配（零横向溢出） */
+@media (max-width: 480px) {
+  .app-main { padding: 14px 12px 92px; }
+  .panel, .stage-block, .task-card { padding: 15px 14px; }
+  .switches { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .stage-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-pill { min-width: 0; font-size: 12.5px; }
+  .fm-tabs { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fm-tabs button { justify-content: center; font-size: 13px; }
+  .fm-math-box { font-size: 16px; padding: 14px 12px; }
+  .lab-switcher { gap: 6px; }
+  .lab-tab { font-size: 12.5px; padding: 6px 10px; min-height: 36px; }
+}
+
+/* ===== 9. 第二轮实测自审修复补丁 ===== */
+/* 修复 1：桌面与移动端搜索图标与文字重叠 + 移动端搜索条显示与大屏隔离 */
+.header-search input,
+.mobile-search-wrap input {
+  padding: 0 12px 0 36px;
+  height: 36px;
+  width: 100%;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+.mobile-search-wrap { position: relative; width: 100%; }
+.mobile-search-wrap .search-ico {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  color: var(--ink-3); pointer-events: none;
+}
+.mobile-search-bar { display: none; }
+@media (max-width: 768px) {
+  .mobile-search-bar.open { display: block; }
+}
+@media (min-width: 769px) {
+  .mobile-search-bar, .mobile-search-bar.open { display: none; }
+}
+
+/* 修复 2：320px 超小屏顶栏零裁切 */
+@media (max-width: 420px) {
+  .header-inner { padding: 0 8px; gap: 6px; }
+  .sidebar-toggle { width: 34px; height: 34px; }
+  .brand { font-size: 14px; gap: 6px; margin-right: 0; min-width: 0; overflow: hidden; }
+  .brand span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .brand-mark { width: 26px; height: 26px; }
+  .header-actions { gap: 5px; margin-left: auto; }
+  .icon-btn, .sync-pill { width: 34px; min-width: 34px; height: 34px; padding: 0; justify-content: center; }
+}
+
+/* 修复 3：4位/8位二进制开关浅色与深色模式高对比度统一 */
+#bits {
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 16px;
+}
+#bits .sum { color: var(--ink); font-weight: 700; font-size: 18px; margin: 10px 0 4px; }
+#bits #target { color: var(--ink-2); }
+#bits .switches button,
+#bits .switches button[aria-pressed="false"],
+.switches button {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  padding: 10px 6px;
+}
+#bits .switches button strong,
+.switches button strong { color: var(--ink); }
+#bits .switches button span,
+.switches button span { color: var(--ink-3); }
+#bits .switches button[aria-pressed="true"],
+.switches button[aria-pressed="true"] {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+#bits .switches button[aria-pressed="true"] strong,
+#bits .switches button[aria-pressed="true"] span,
+.switches button[aria-pressed="true"] strong,
+.switches button[aria-pressed="true"] span {
+  color: var(--primary);
+}
+
+/* 修复 4：深色模式次级按钮与同步按钮对比度彻底统一 */
+html[data-theme="dark"] .btn-outline,
+html[data-theme="dark"] .btn-secondary,
+html[data-theme="dark"] .icon-btn,
+html[data-theme="dark"] .sync-pill {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+html[data-theme="dark"] .btn-outline:hover,
+html[data-theme="dark"] .btn-secondary:hover,
+html[data-theme="dark"] .icon-btn:hover,
+html[data-theme="dark"] .sync-pill:hover {
+  background: var(--surface-hover);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+/* 修复 5：桌面端隐藏冗余公式下拉框，仅移动端展示 */
+@media (min-width: 901px) {
+  .fmSelect { display: none; }
+}
+
+/* 修复 6：章节精讲字号与行距变量继承到段落与列表 */
+.study p, .study li, .study td {
+  font-size: var(--read-size);
+  line-height: var(--read-lh);
+}

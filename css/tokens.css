@@ -1,0 +1,116 @@
+/* 统一 Design Tokens 系统（浅色学术风 + 护眼深色模式，符合 WCAG AA ≥ 4.5:1） */
+:root {
+  color-scheme: light;
+
+  /* 品牌与强调色（克制、专业的教育平台蓝 + 翡翠绿强调） */
+  --primary: #1d5bd6;
+  --primary-hover: #1749b0;
+  --primary-soft: #eef4ff;
+  --primary-border: #c6d8fc;
+  --accent: #0d7a5f;
+  --accent-soft: #eaf7f3;
+  --accent-border: #b6e3d6;
+
+  /* 状态色 */
+  --success: #12704a;
+  --success-bg: #eaf7f1;
+  --success-border: #9bd8be;
+  --warn: #9a5400;
+  --warn-bg: #fef6e8;
+  --warn-border: #f3cf8e;
+  --danger: #b92b3b;
+  --danger-bg: #fdf0f1;
+  --danger-border: #f3b7be;
+  --info: #1d5bd6;
+  --info-bg: #eef4ff;
+
+  /* 表面与文字层级（柔和暖灰白底 + 纯白纸面，降低长时间阅读疲劳） */
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f1f4f9;
+  --surface-hover: #f5f8ff;
+  --ink: #162133;
+  --ink-2: #43536b;
+  --ink-3: #5d6e87;
+  --border: #e2e7f0;
+  --border-strong: #cbd5e4;
+
+  /* 代码与数学排版 */
+  --code-bg: #162235;
+  --code-ink: #e8f0fc;
+  --inline-code-bg: #eef2f8;
+  --inline-code-ink: #1849a9;
+  --math-bg: #f4f7fc;
+  --math-border: #d5e1f4;
+
+  /* 排版、圆角、阴影与布局尺寸 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-math: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+  --read-size: 15.5px;
+  --read-lh: 1.82;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, .05);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, .06);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, .10);
+
+  --header-h: 58px;
+  --sidebar-w: 248px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* 兼容旧样式变量 */
+  --stroke: var(--border);
+  --blue: var(--primary);
+  --sea: var(--accent);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --primary: #6aa3ff;
+  --primary-hover: #8cb9ff;
+  --primary-soft: #172742;
+  --primary-border: #2c4673;
+  --accent: #3ed4a7;
+  --accent-soft: #112b26;
+  --accent-border: #1e574c;
+
+  --success: #5ce0a8;
+  --success-bg: #102a22;
+  --success-border: #1e5e49;
+  --warn: #f6c462;
+  --warn-bg: #2b2112;
+  --warn-border: #63491c;
+  --danger: #fb8a96;
+  --danger-bg: #31171c;
+  --danger-border: #6b2934;
+  --info: #7bb2ff;
+  --info-bg: #162640;
+
+  /* 护眼深岩蓝底，非纯黑；柔和灰白字，非刺眼纯白 */
+  --bg: #0e1522;
+  --surface: #141e30;
+  --surface-2: #1a273d;
+  --surface-hover: #1e2d47;
+  --ink: #e4ebf5;
+  --ink-2: #b4c2d6;
+  --ink-3: #92a4be;
+  --border: #25344d;
+  --border-strong: #35496b;
+
+  --code-bg: #0a101b;
+  --code-ink: #dfe9f7;
+  --inline-code-bg: #1c2c47;
+  --inline-code-ink: #93c5fd;
+  --math-bg: #17243a;
+  --math-border: #2b4166;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .24);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, .30);
+  --shadow-md: 0 16px 40px rgba(0, 0, 0, .48);
+}

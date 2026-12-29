@@ -1,78 +1,101 @@
 import {encode,decode} from './float.js'
 // 交互式实验工具：IEEE 754（含自定义格式）、Cache 模拟器、CPU 性能计算器
 
-export function renderLabsHTML() {
-  return `<div class="page">
-  <div class="panel lab-box" id="fp">
-    <h2 style="margin-bottom:12px">IEEE 754 与自定义浮点格式编码/解码器（第 3 章练习）</h2>
-    <div class="tool-panel">
-      <div class="form-row">
-        <div class="field">
-          <label for="fpPreset">格式预设</label>
-          <select id="fpPreset">
-            <option value="8,23">IEEE 754 单精度 (1-8-23, Bias=127)</option>
-            <option value="5,10">IEEE 754 半精度 (1-5-10, Bias=15)</option>
-            <option value="4,5">19–20 真题 (1-4-5)</option><option value="4,3">自定义 8 位迷你浮点 (1-4-3, Bias=7)</option>
-            <option value="11,4">23–24 真题 (1-11-4)</option><option value="6,9">自定义 16 位格式 (1-6-9, Bias=31)</option>
-          </select>
+export function renderLabsHTML(activeId = '', labList = []) {
+  const metaOf = id => {
+    const m = labList.find(x => x.id === id);
+    if (!m) return '';
+    return `<div class="lab-meta-bar">
+      <div class="lab-meta-item"><b>实验目标</b>${m.goal}</div>
+      <div class="lab-meta-item"><b>前置知识</b><button type="button" class="link" style="min-height:26px;padding:0" data-step="${m.prereq}">${m.prereqLabel} →</button></div>
+      <div class="lab-meta-item"><b>配套练习</b><button type="button" class="link" style="min-height:26px;padding:0" data-question="${m.qid}">去做对应考题 →</button></div>
+    </div>`;
+  };
+  return `
+  <div class="lab-pane" data-lab-pane="fp" ${activeId && activeId !== 'fp' ? 'hidden' : ''}>
+    ${metaOf('fp')}
+    <div class="panel lab-box" id="fp">
+      <h2 style="margin-bottom:12px">IEEE 754 与自定义浮点格式编码/解码器</h2>
+      <div class="tool-panel">
+        <div class="form-row">
+          <div class="field">
+            <label for="fpPreset">格式预设</label>
+            <select id="fpPreset">
+              <option value="8,23">IEEE 754 单精度 (1-8-23, Bias=127)</option>
+              <option value="5,10">IEEE 754 半精度 (1-5-10, Bias=15)</option>
+              <option value="4,5">19–20 真题 (1-4-5)</option><option value="4,3">自定义 8 位迷你浮点 (1-4-3, Bias=7)</option>
+              <option value="11,4">23–24 真题 (1-11-4)</option><option value="6,9">自定义 16 位格式 (1-6-9, Bias=31)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fpDec">输入十进制数（如 -0.75 或 -5）</label>
+            <input id="fpDec" type="text" value="-0.75">
+          </div>
+          <button type="button" class="primary btn-sm" id="btnFpEncode">十进制 → 二进制</button>
         </div>
-        <div class="field">
-          <label for="fpDec">输入十进制数（如 -0.75 或 -5）</label>
-          <input id="fpDec" type="text" value="-0.75">
-        </div>
-        <button type="button" class="primary btn-sm" id="btnFpEncode">十进制 → 二进制</button>
+        <div class="line" style="margin-top:8px"><input aria-label="浮点位串" placeholder="输入完整二进制位串" id="rawFloat" style="flex:1;min-width:200px"><button type="button" class="btn-outline btn-sm" id="decode">反向解码</button></div>
+        <div id="fpOut" class="formula-box">点击按钮查看实时编码过程...</div>
       </div>
-      <div class="line"><input aria-label="浮点位串" placeholder="输入完整二进制位串" id="rawFloat"><button class="link" id="decode">反向解码</button></div>
-      <div id="fpOut" class="formula-box">点击按钮查看实时编码过程...</div>
     </div>
   </div>
 
-  <div class="panel lab-box" id="cache">
-    <h2 style="margin-bottom:12px">Cache 地址划分与访问序列模拟器（第 5 章练习）</h2>
-    <div class="tool-panel">
-      <div class="form-row">
-        <div class="field">
-          <label for="cLines">Cache 总行数</label>
-          <select id="cLines"><option value="4" selected>4 行</option><option value="8">8 行</option><option value="16">16 行</option><option value="64">64 行</option></select>
+  <div class="lab-pane" data-lab-pane="cache" ${activeId && activeId !== 'cache' ? 'hidden' : ''}>
+    ${metaOf('cache')}
+    <div class="panel lab-box" id="cache">
+      <h2 style="margin-bottom:12px">Cache 地址划分与 LRU 访问序列模拟器</h2>
+      <div class="tool-panel">
+        <div class="form-row">
+          <div class="field">
+            <label for="cLines">Cache 总行数</label>
+            <select id="cLines"><option value="4" selected>4 行</option><option value="8">8 行</option><option value="16">16 行</option><option value="64">64 行</option></select>
+          </div>
+          <div class="field">
+            <label for="cBlock">块大小（字节）</label>
+            <select id="cBlock"><option value="4">4 B</option><option value="16" selected>16 B</option><option value="32">32 B</option><option value="64">64 B</option></select>
+          </div>
+          <div class="field">
+            <label for="cAssoc">映射方式</label>
+            <select id="cAssoc">
+              <option value="1">直接映射 (1路)</option>
+              <option value="2" selected>2 路组相联</option>
+              <option value="4">4 路组相联</option>
+              <option value="64">全相联</option>
+            </select>
+          </div>
         </div>
-        <div class="field">
-          <label for="cBlock">块大小（字节）</label>
-          <select id="cBlock"><option value="4">4 B</option><option value="16" selected>16 B</option><option value="32">32 B</option><option value="64">64 B</option></select>
+        <div class="form-row">
+          <div class="field">
+            <label for="cSeq">主存块号访问序列（逗号分隔，默认课件经典题 0, 8, 0, 6, 8）</label>
+            <input id="cSeq" type="text" value="0, 8, 0, 6, 8">
+          </div>
+          <button type="button" class="primary btn-sm" id="btnCacheSim">运行 LRU 模拟</button>
         </div>
-        <div class="field">
-          <label for="cAssoc">映射方式</label>
-          <select id="cAssoc">
-            <option value="1">直接映射 (1路)</option>
-            <option value="2" selected>2 路组相联</option>
-            <option value="4">4 路组相联</option><option value="64">全相联</option>
-          </select>
-        </div>
+        <div id="cacheOut"></div>
       </div>
-      <div class="form-row">
-        <div class="field">
-          <label for="cSeq">主存块号访问序列（逗号分隔，默认课件经典题 0, 8, 0, 6, 8）</label>
-          <input id="cSeq" type="text" value="0, 8, 0, 6, 8">
-        </div>
-        <button type="button" class="primary btn-sm" id="btnCacheSim">运行 LRU 模拟</button>
-      </div>
-      <div id="cacheOut"></div>
     </div>
   </div>
 
-  <div class="panel lab-box" id="perf">
-    <h2 style="margin-bottom:12px">CPU 性能与 Amdahl 定律计算器（第 1 章练习）</h2>
-    <div class="tool-panel">
-      <div class="form-row">
-        <div class="field"><label for="pIc">指令数 IC (×10⁹)</label><input id="pIc" type="number" step="0.1" value="10"></div>
-        <div class="field"><label for="pCpi">平均 CPI</label><input id="pCpi" type="number" step="0.1" value="2.0"></div>
-        <div class="field"><label for="pFreq">主频 f (GHz)</label><input id="pFreq" type="number" step="0.1" value="2.0"></div>
-        <button type="button" class="primary btn-sm" id="btnPerfCalc">计算 CPU 时间</button>
+  <div class="lab-pane" data-lab-pane="perf" ${activeId && activeId !== 'perf' ? 'hidden' : ''}>
+    ${metaOf('perf')}
+    <div class="panel lab-box" id="perf">
+      <h2 style="margin-bottom:12px">CPU 性能与 Amdahl 定律计算器</h2>
+      <div class="tool-panel">
+        <div class="form-row">
+          <div class="field"><label for="pIc">指令数 IC (×10⁹)</label><input id="pIc" type="number" step="0.1" value="10"></div>
+          <div class="field"><label for="pCpi">平均 CPI</label><input id="pCpi" type="number" step="0.1" value="2.0"></div>
+          <div class="field"><label for="pFreq">主频 f (GHz)</label><input id="pFreq" type="number" step="0.1" value="2.0"></div>
+          <button type="button" class="primary btn-sm" id="btnPerfCalc">计算 CPU 时间</button>
+        </div>
+        <div id="perfOut" class="formula-box" style="margin-bottom:12px">CPU 时间 = 10.00 s，时钟周期 Tc = 0.500 ns (500 ps)</div>
+        <div class="line" style="gap:10px">
+          <label>可优化时间占比 % <input id="share" type="number" min="0" max="100" value="60" style="width:90px"></label>
+          <label>局部加速倍数 <input id="factor" type="number" value="3" style="width:90px"></label>
+          <button type="button" class="btn-outline btn-sm" id="speed">计算 Amdahl 加速比</button>
+        </div>
+        <p id="speedOut" style="margin-top:10px"></p>
       </div>
-      <div class="line"><label>可优化时间占比 % <input id="share" type="number" min="0" max="100" value="60"></label><label>局部加速倍数 <input id="factor" type="number" value="3"></label><button class="link" id="speed">计算加速比</button></div><p id="speedOut"></p>
-      <div id="perfOut" class="formula-box">CPU 时间 = 10.00 s，时钟周期 Tc = 0.500 ns (500 ps)</div>
     </div>
-  </div>
-</div>`;
+  </div>`;
 }
 
 export function bindLabEvents() {
@@ -112,7 +135,7 @@ export function bindLabEvents() {
         setArr.push(blk);
       }
       const snapshot = cache.map((s, i) => `组${i}:[${s.join(',') || '空'}]`).join('  ');
-      return `<tr><td>${idx + 1}</td><td>${blk}</td><td>${blk} % ${sets} = ${setIdx}</td><td><b>${status === 'Hit' ? '✅ Hit' : '❌ Miss'}</b></td><td>${victim!==null?'淘汰块 '+victim+'。':''}<code>${snapshot}</code></td></tr>`;
+      return `<tr><td>${idx + 1}</td><td>${blk}</td><td>${blk} % ${sets} = ${setIdx}</td><td><b class="${status === 'Hit' ? 'yes-txt' : 'no-txt'}">${status === 'Hit' ? '✓ Hit' : '✗ Miss'}</b></td><td>${victim!==null?'淘汰块 '+victim+'。':''}<code>${snapshot}</code></td></tr>`;
     }).join('');
     const rate = seq.length ? ((hits / seq.length) * 100).toFixed(1) : '0.0';
     document.getElementById('cacheOut').innerHTML = `

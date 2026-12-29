@@ -9,49 +9,69 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="format-detection" content="telephone=no">
 <script>
-try{var t=localStorage.getItem('co_theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#0f172a';}}catch(e){}
+try{var m=localStorage.getItem('co_theme_mode')||localStorage.getItem('co_theme')||'system';var d=(m==='dark')||(m==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.themeMode=m;var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=d?'#0e1522':'#ffffff';}catch(e){}
 </script>
-<title>计算机组成原理 · 期末全考点复习站（RISC-V版）</title>
+<title>计算机组成原理 · 零基础期末复习平台（RISC-V）</title>
+<link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/learn.css">
 <link rel="stylesheet" href="css/study.css">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/pro.css">
 </head>
 <body>
-<header>
-  <div>
-    <button type="button" class="brand" id="brandHomeBtn">
-      <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
-        <rect width="36" height="36" rx="10" fill="#2969ee"/>
-        <rect x="11" y="11" width="14" height="14" rx="3" fill="none" stroke="white" stroke-width="2"/>
-        <rect x="15" y="15" width="6" height="6" rx="1" fill="white"/>
-        <path d="M14 7v4M22 7v4M14 25v4M22 25v4M7 14h4M7 22h4M25 14h4M25 22h4" stroke="white" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-      <span>计算机组成</span>
+<header class="app-header">
+  <div class="header-inner">
+    <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="展开或折叠学习导航" aria-expanded="true" title="展开/折叠侧边导航">
+      <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
     </button>
-    <nav id="topNav" aria-label="主导航"></nav>
-    <div class="header-search end" role="search">
-      <input type="search" id="globalSearch" placeholder="搜考点 / 公式 / 指令…" aria-label="搜索知识点">
+    <button type="button" class="brand" id="brandHomeBtn">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+      </span>
+      <span>计算机组成原理</span>
+    </button>
+    <div class="header-crumb" id="headerCrumb" aria-live="polite"></div>
+
+    <div class="header-search" role="search">
+      <svg class="search-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="globalSearch" placeholder="搜考点、公式、题号 (#101)…" aria-label="全局搜索知识点与题目">
       <div id="searchResults" class="search-results" hidden></div>
     </div>
+
     <div class="header-actions">
-      <button type="button" class="theme-pill" id="themeToggle" aria-label="切换夜间或浅色模式" aria-pressed="false" title="切换夜间模式">
-        <span class="icon-moon" aria-hidden="true">🌙</span>
-        <span class="icon-sun" aria-hidden="true">☀️</span>
-        <span class="theme-label">夜间</span>
+      <button type="button" class="icon-btn mobile-search-btn" id="mobileSearchBtn" aria-label="打开搜索" aria-expanded="false" title="搜索">
+        <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </button>
-      <button type="button" class="sync-pill" id="syncBtn" title="云端账号同步、离线同步码与备份导入导出">
+      <button type="button" class="icon-btn" id="themeToggle" aria-label="切换主题（浅色/夜间/跟随系统）" title="切换主题模式">
+        <span id="themeIcon" aria-hidden="true"></span>
+        <span class="btn-label" id="themeLabel">自动</span>
+      </button>
+      <button type="button" class="icon-btn sync-pill" id="syncBtn" title="云端账号同步、离线同步码与备份导入导出">
         <span class="sync-dot" id="syncDot"></span>
-        <span id="syncBtnLabel">记录同步</span>
+        <span class="btn-label" id="syncBtnLabel">记录同步</span>
       </button>
     </div>
   </div>
 </header>
 
-<main id="mainContent" tabindex="-1">
-  <div class="boot-skeleton">正在载入计算机组成原理复习系统（精讲 + 交互实验 + 399 页课件 + 历年真题）…</div>
-</main>
+<div class="mobile-search-bar" id="mobileSearchBar" role="search">
+  <div class="mobile-search-wrap">
+    <svg class="search-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" id="mobileGlobalSearch" placeholder="搜考点、公式、题号 (#101)…" aria-label="移动端全局搜索">
+    <div id="mobileSearchResults" class="search-results" hidden></div>
+  </div>
+</div>
+
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar" aria-label="学习主导航"></aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <main id="mainContent" class="app-main" tabindex="-1">
+    <div class="boot-skeleton">正在载入计算机组成原理复习平台…</div>
+  </main>
+</div>
 
 <nav id="bottomNav" class="bottom-nav" aria-label="移动端底部导航"></nav>
 

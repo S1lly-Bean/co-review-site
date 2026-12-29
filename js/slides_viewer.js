@@ -58,7 +58,7 @@ export function openSlideReader(chOrKey = 'ch1', startPage = 1, decks = SLIDE_DE
       <button type="button" class="btn btn-outline btn-sm" id="bookPrev">◀ 上一页</button>
       <span style="font-size:14px">第 <input type="number" id="bookPage" min="1" value="${page}" style="width:68px;text-align:center"> / <span id="bookTotal"></span> 页</span>
       <button type="button" class="btn btn-outline btn-sm" id="bookNext">下一页 ▶</button>
-      <button type="button" class="primary btn-sm end" id="bookZoom">🔍 全屏放大</button>
+      <button type="button" class="primary btn-sm end" id="bookZoom">全屏放大</button>
     </div>
     <div class="slide-stage">
       <img id="bookImg" src="" alt="课件原图">

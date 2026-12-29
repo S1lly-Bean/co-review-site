@@ -1,9 +1,11 @@
 import {checkpoint,bindCheckpoint,checklist,trainingHint} from './training.js'
 import {formulaButton,prerequisite} from './formula_view.js'
-// 历年真题与考前自测统一题库（参照便携版筛选列表 + 逐题作答模式）
+import {renderProblemWidget, bindProblemWidget} from './problem_widgets.js'
+import {icon} from './icons.js'
+// 历年真题与考前自测统一题库（筛选列表 + 桌面左右分栏 / 移动端双标签单题工作台）
 import {tutoring,solution} from './tutor.js'
 import { BANK, CHAPTER_META, CHAPTER_BY_ID, SOURCES, countMastered } from './bank.js';
-import { state, saveState } from './state.js';
+import { state, saveState, recordAttempt } from './state.js';
 import { openSlideReader } from './slides_viewer.js';
 
 const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g,'&quot;');
@@ -85,21 +87,22 @@ export function renderBankDirectory(container, onGoChapter) {
       ? bankUI.set.slice(bankUI.offset, bankUI.offset + 16).map((q, j) => {
           const rec = state.log[q.id];
           const ch = CHAPTER_BY_ID[q.ch];
+          const wrongCnt = state.wrongMeta?.[q.id]?.wrongCount || 0;
           const stCls = rec?.pass ? 'yes-txt' : rec ? 'no-txt' : '';
           const stTxt = `${state.stars[q.id] ? '★ ' : ''}${rec?.pass ? '✓ 已掌握' : rec?.needsReview ? '已修订' : rec ? '待重练' : '未做'}`;
           return `<button type="button" class="row" data-solve-idx="${bankUI.offset + j}">
             <span class="tile blue">${q.code}</span>
             <span style="min-width:0;flex:1">
               <b>${esc(q.title)}</b>
-              <small>${esc(q.source)} · ${q.kind}${q.subType ? `(${q.subType})` : ''} · 第${ch?.num || '?'}章 ${ch?.short || ''}</small>
+              <small>${esc(q.source)} · ${q.kind}${q.subType ? `(${q.subType})` : ''} · 第${ch?.num || '?'}章 ${ch?.short || ''}${wrongCnt ? ` · 错 ${wrongCnt} 次` : ''}</small>
             </span>
             <small class="end ${stCls}">${stTxt}</small>
             ${chevronSvg}
           </button>`;
         }).join('') + `<div class="line" style="margin-top:16px">
-          <button type="button" id="btnPagePrev" ${bankUI.offset ? '' : 'disabled'}>← 上一页</button>
+          <button type="button" class="btn-outline btn-sm" id="btnPagePrev" ${bankUI.offset ? '' : 'disabled'}>← 上一页</button>
           <small>第 ${Math.floor(bankUI.offset / 16) + 1} / ${Math.max(1, Math.ceil(bankUI.set.length / 16))} 页</small>
-          <button type="button" id="btnPageNext" ${bankUI.offset + 16 >= bankUI.set.length ? 'disabled' : ''}>下一页 →</button>
+          <button type="button" class="btn-outline btn-sm" id="btnPageNext" ${bankUI.offset + 16 >= bankUI.set.length ? 'disabled' : ''}>下一页 →</button>
         </div>`
       : '<div class="panel">当前筛选条件下没有题目，试试切换章节或点击“清空”。</div>');
 
@@ -162,60 +165,83 @@ export function renderSolveQuestion(container, idx, onGoChapter, training = '', 
   const basics = prerequisite(q);
   const isChoice = q.kind === '选择';
 
-  container.innerHTML = `<div class="page play practicePage">
-    ${training?'<button class="link backToPractice" data-track="'+(Number(training.slice(9))-1)+'">← 回到本组训练</button>':''}
-    <div class="line">
-      <button type="button" class="blue" id="btnBackToList">‹ 题目列表</button>
-      <button type="button" id="btnJumpCh">第 ${ch.num} 章 · ${ch.short}</button>
-      <small class="end">${idx + 1} / ${bankUI.set.length}</small>
+  container.innerHTML = `<div class="solve-shell play practicePage">
+    ${training ? `<button type="button" class="btn-outline btn-sm backToPractice" style="margin-bottom:10px" data-track="${Number(training.slice(9)) - 1}">${icon('arrowLeft', 14)} 回到本组训练</button>` : ''}
+    <div class="line" style="margin-bottom:8px">
+      <button type="button" class="btn-outline btn-sm" id="btnBackToList">${icon('arrowLeft', 14)} 题目列表</button>
+      <button type="button" class="btn-outline btn-sm" id="btnJumpCh">第 ${ch.num} 章 · ${ch.short}</button>
+      <button type="button" class="btn-outline btn-sm" id="btnStarQ">${state.stars[q.id] ? '★ 已收藏' : '☆ 收藏'}</button>
+      <small class="end">第 ${idx + 1} / ${bankUI.set.length} 题</small>
     </div>
     <progress max="${bankUI.set.length}" value="${idx + 1}"></progress>
 
-    <section class="panel">
-      <div class="line">
-        <b class="blue">${q.code}　${esc(q.source)} · ${q.kind}</b>
-        ${q.subType?'<span class="tag tag-blue">'+esc(q.subType)+'</span>':''}
-        <button type="button" class="end" id="btnStarQ">${state.stars[q.id] ? '★ 已收藏' : '☆ 收藏'}</button>
-      </div>
-      <div class="rule"></div>
-      <div class="stem">${stemHTML(q)}</div>
-      ${state.log[q.id]?.needsReview?'<p class="updated">本题的条件或解答已修订。上次记录已保留，请按新题干再做一次。</p>':''}
-      ${q.paper?'<button class="link" data-paper="'+q.paper+'" data-page="'+q.page+'">查看原卷第 '+q.page+' 页 ↗</button>':''}
+    <div class="solve-mobile-tabs" role="tablist" aria-label="移动端题干与作答切换">
+      <button type="button" class="active" data-stab="stem">1. 题干与条件</button>
+      <button type="button" data-stab="work">2. 作答与解析</button>
+    </div>
 
-      <div class="line" style="margin-bottom:10px">
-        ${basics?'<button class="link" data-basics="'+basics.id+'">补基础 · 第 '+(basics.number-22)+' 课</button>':''}
-        <button type="button" class="link" id="btnOpenChSlide">课件 · 第 ${(q.deck||q.ch)[2]} 章 P${q.slide} ↗</button>${formulaButton(q)}
-      </div>
-      ${trainingHint(q)}${tutoring(q)}
-      ${isChoice
-        ? `<div id="choiceBox">${q.options.map((opt, oi) => `<button type="button" class="choice" data-pick="${oi}"><b>${'ABCD'[oi]}.</b> ${String(opt).replace(/^[A-D]\s*[.、．]\s*/i, '')}</button>`).join('')}</div>`
-        : `<p><small>请先在下方草稿区写出推演步骤或关键公式，再点击“对照完整解法”自评。</small></p>
-           <textarea id="draftArea" placeholder="在这里写推演过程、地址划分或汇编代码（自动保存）">${esc(state.notes[draftKey] || '')}</textarea>`}
-      ${checkpoint(q)}
-      <details><summary>草稿与错题笔记</summary>
-        <textarea id="noteArea" placeholder="记下容易踩坑的点或口诀（自动保存）">${esc(state.notes[noteKey] || '')}</textarea>
-      </details>
-      <div id="solveFeedback" style="margin-top:14px">
-        <button type="button" class="primary" id="btnShowExp">对照完整解法</button>
-      </div>
-    </section>
+    <div class="solve-split mob-tab-stem" id="solveSplit">
+      <section class="panel solve-left">
+        <div class="line" style="gap:8px;margin-bottom:6px">
+          <span class="tag tag-blue">${q.code} · ${esc(q.source)}</span>
+          <span class="tag tag-gray">${q.kind}</span>
+          ${q.subType ? `<span class="tag">${esc(q.subType)}</span>` : ''}
+        </div>
+        <h1 style="font-size:21px;margin:4px 0 12px">${esc(q.title)}</h1>
+        <div class="stem">${stemHTML(q)}</div>
+        ${state.log[q.id]?.needsReview ? '<p class="updated">本题的条件或解答已修订。上次记录已保留，请按新题干再做一次。</p>' : ''}
+        <div class="rule"></div>
+        <div class="line" style="gap:8px">
+          ${basics ? `<button type="button" class="btn-outline btn-sm" data-basics="${basics.id}">${icon('book', 14)} 补基础 · 第 ${basics.number - 22} 课</button>` : ''}
+          <button type="button" class="btn-outline btn-sm" id="btnOpenChSlide">${icon('slides', 14)} 课件 P${q.slide}</button>
+          ${formulaButton(q)}
+          ${q.paper ? `<button type="button" class="btn-outline btn-sm" data-paper="${q.paper}" data-page="${q.page}">原卷 P${q.page}</button>` : ''}
+        </div>
+        ${trainingHint(q)}
+        ${tutoring(q)}
+      </section>
 
-    <div class="line">
-      <button type="button" id="btnPrevQ" ${idx ? '' : 'disabled'}>← 上一题</button>
-      <button type="button" id="btnRedoQ">重做本题</button>
+      <section class="panel solve-right">
+        <h2 style="margin-bottom:10px">${isChoice ? '选择你的答案' : '独立作答与草稿区'}</h2>
+        ${isChoice
+          ? `<div id="choiceBox">${q.options.map((opt, oi) => `<button type="button" class="choice" data-pick="${oi}"><b>${'ABCD'[oi]}.</b> ${String(opt).replace(/^[A-D]\s*[.、．]\s*/i, '')}</button>`).join('')}</div>`
+          : `<p class="sub" style="margin:0 0 8px">先写出关键公式、中间数字或汇编代码（自动保存），再核对分步答案。</p>
+             <textarea id="draftArea" placeholder="在这里写推演过程、地址划分或汇编代码（自动保存）">${esc(state.notes[draftKey] || '')}</textarea>`}
+        ${renderProblemWidget(q)}
+        ${checkpoint(q)}
+        <details style="margin-top:10px"><summary>错题与复习笔记（自动保存）</summary>
+          <textarea id="noteArea" placeholder="记下容易踩坑的点或口诀（自动保存）">${esc(state.notes[noteKey] || '')}</textarea>
+        </details>
+        <div id="solveFeedback" style="margin-top:14px">
+          <button type="button" class="primary" id="btnShowExp">对照完整解法</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="line" style="margin-top:16px">
+      <button type="button" class="btn-outline" id="btnPrevQ" ${idx ? '' : 'disabled'}>← 上一题</button>
+      <button type="button" class="btn-outline" id="btnRedoQ">重做本题</button>
       <button type="button" class="end primary" id="btnNextQ">${idx + 1 < bankUI.set.length ? '下一题 →' : '完成并返回列表'}</button>
     </div>
   </div>`;
 
-  bindCheckpoint(container,q)
+  bindCheckpoint(container, q);
+  bindProblemWidget(container, q);
+  const splitEl = container.querySelector('#solveSplit');
+  container.querySelectorAll('[data-stab]').forEach(btn => {
+    btn.onclick = () => {
+      container.querySelectorAll('[data-stab]').forEach(b => b.classList.toggle('active', b === btn));
+      splitEl.classList.toggle('mob-tab-stem', btn.dataset.stab === 'stem');
+      splitEl.classList.toggle('mob-tab-work', btn.dataset.stab === 'work');
+    };
+  });
+
   const showExplanation = (pickedIdx = null) => {
     const fb = container.querySelector('#solveFeedback');
     let heading = '参考解析与标准步骤';
     if (isChoice && pickedIdx !== null) {
       const ok = pickedIdx === q.answer;
-      state.log[q.id] = { pass: ok, answer: pickedIdx, revision:2, t: Date.now() };
-      state.quizAnswers[q.id] = pickedIdx;
-      saveState();
+      recordAttempt(q.id, { pass: ok, answer: pickedIdx });
       heading = `${ok ? '✓ 答对了！' : '✗ 已加入错题本'}　正确答案：${'ABCD'[q.answer]}`;
       container.querySelectorAll('#choiceBox .choice').forEach((b, oi) => {
         b.disabled = true;
@@ -236,22 +262,20 @@ export function renderSolveQuestion(container, idx, onGoChapter, training = '', 
       ${isChoice&&pickedIdx!==null&&!state.log[q.id].pass?`<p class="yourPick">你选了 ${'ABCD'[pickedIdx]} · ${q.options[pickedIdx].replace(/^[A-D][.、] */,'')}</p>`:''}
       ${solution(q)}${checklist(q)}
       ${(!isChoice || pickedIdx === null) ? `<div class="line" id="markRow" style="margin-top:14px">
-        <button type="button" class="primary btn-sm" id="btnMarkPass">✓ 已掌握</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btnMarkWrong">加入错题本</button>
+        <button type="button" class="primary btn-sm" id="btnMarkPass">✓ 我能独立做出，标记掌握</button>
+        <button type="button" class="btn-outline btn-sm" id="btnMarkWrong">还有卡壳，加入错题本</button>
       </div>` : ''}
     </div>`;
 
     fb.querySelector('#btnMarkPass')?.addEventListener('click', () => {
-      state.log[q.id] = { pass: true, answer: 'self', revision:2, t: Date.now() };
-      saveState();
+      recordAttempt(q.id, { pass: true, answer: 'self' });
       fb.querySelector('#markRow').innerHTML = '<b class="yes-txt">✓ 已标记掌握</b>';
     });
     fb.querySelector('#btnMarkWrong')?.addEventListener('click', () => {
-      state.log[q.id] = { pass: false, answer: 'self', revision:2, t: Date.now() };
-      saveState();
-      fb.querySelector('#markRow').innerHTML = '<b class="no-txt">已加入错题本，稍后可在错题本集中重练</b>';
+      recordAttempt(q.id, { pass: false, answer: 'self' });
+      fb.querySelector('#markRow').innerHTML = '<b class="no-txt">已加入错题本，稍后可在错题本选择错误原因并集中重练</b>';
     });
-    fb.scrollIntoView({block:'start'});
+    fb.scrollIntoView({block:'nearest', behavior:'smooth'});
   };
 
   container.querySelector('#btnBackToList').onclick = () => {

@@ -43,17 +43,20 @@ export function testAnswer(i,raw){
  if(i===12)return v===expected
  return /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(v)&&Number(v)===Number(expected)
 }
-export function bindRecall(i){
- const area=document.querySelector('.recall'), form=area.querySelector('form')
+export function bindRecall(i, onPass){
+ const area=document.querySelector('.recall'); if(!area) return;
+ const form=area.querySelector('form')
  const status=form.querySelector('p'),input=form.querySelector('input'),data=bridges[i]
  form.querySelector('[data-help]').onclick=()=>{status.textContent=data[5];input.focus()}
  input.oninput=()=>status.textContent=''
  form.onsubmit=e=>{
    e.preventDefault()
    if(!input.value.trim()){status.textContent='先写一个答案，或者点「给我提示」。';return}
-   if(testAnswer(i,input.value))status.textContent='答对了！'+data[6]
-   else {
-     status.textContent='再试试。'+data[5]+' '
+   if(testAnswer(i,input.value)){
+     status.textContent='✓ 换条件独立算对了！'+data[6]
+     onPass?.()
+   } else {
+     status.textContent='再试试：'+data[5]+' '
      const show=document.createElement('button')
      show.type='button';show.className='link';show.textContent='看推导'
      show.onclick=()=>status.textContent=data[6]
