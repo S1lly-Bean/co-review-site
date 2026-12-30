@@ -1,4 +1,4 @@
-import { circuit } from './circuit.js';
+import { mountCPU } from './cpu-lab.js';
 import { renderLabsHTML, bindLabEvents } from './tools.js';
 import { icon } from './icons.js';
 import { bindImageFallbacks } from './math_render.js';
@@ -6,7 +6,6 @@ import { bindImageFallbacks } from './math_render.js';
 const by = id => document.getElementById(id);
 const range = n => Array.from({ length: n }, (_, i) => i);
 const opts = arr => arr.map(v => `<option>${v}</option>`).join('');
-const diagram = p => `<details style="margin-top:10px"><summary>对照课件完整通路 · 第四章 P${p}</summary><button type="button" data-open-deck="ch4" data-page="${p}" style="display:block;width:100%"><img alt="第四章数据通路" data-fallback-text="当前离线预览未附带高清课件图片（第 4 章 P${p}），请结合上方交互式 SVG 数据通路与控制信号表学习。" src="slides/ch4/page-0${p}.jpg"></button></details>`;
 
 const LAB_LIST = [
   { id: 'binLab',  name: '二进制与进制转换', goal: '直观理解 8 位二进制、十六进制与补码的对应关系', prereq: 'step-0-0', prereqLabel: '第 1 课 · 二进制开关', qid: 'step-0-2' },
@@ -25,7 +24,7 @@ function labMetaHTML(meta) {
   return `<div class="lab-meta-bar">
     <div class="lab-meta-item"><b>实验目标</b>${meta.goal}</div>
     <div class="lab-meta-item"><b>前置知识</b><button type="button" class="link" style="min-height:26px;padding:0" data-step="${meta.prereq}">${meta.prereqLabel} →</button></div>
-    <div class="lab-meta-item"><b>配套练习</b><button type="button" class="link" style="min-height:26px;padding:0" data-question="${meta.qid}">去做对应考题 →</button></div>
+    <div class="lab-meta-item"><b>配套练习</b><button type="button" class="link" style="min-height:26px;padding:0" ${['core','pipe'].includes(meta.id)?'data-paper="exam1" data-page="'+(meta.id==='core'?3:5)+'"':'data-question="'+meta.qid+'"'}>去做对应考题 →</button></div>
   </div>`;
 }
 
@@ -79,26 +78,12 @@ export function labs(initialId = '') {
 
     <div class="lab-pane" data-lab-pane="core" ${activeId !== 'core' ? 'hidden' : ''}>
       ${labMetaHTML(LAB_LIST[5])}
-      <section class="panel" id="core">
-        <h2>单周期 CPU 数据通路与控制信号</h2>
-        <p class="sub" style="margin:4px 0 12px">初始状态：PC = 200、x8 = 100、x2 = 7、内存[108] = 42。选择不同指令，按逻辑阶段追踪数据流与控制信号。</p>
-        <div class="line" style="margin-bottom:12px">
-          <select aria-label="指令" id="op">${opts(['lw', 'sw', 'add', 'sub', 'and', 'or', 'beq'])}</select>
-          <code id="asm" style="font-size:15px;padding:6px 10px;border-radius:6px;background:var(--inline-code-bg);color:var(--inline-code-ink)"></code>
-        </div>
-        <div id="route"></div>
-      </section>
+      <section class="cpu" id="core"></section>
     </div>
 
     <div class="lab-pane" data-lab-pane="pipe" ${activeId !== 'pipe' ? 'hidden' : ''}>
       ${labMetaHTML(LAB_LIST[6])}
-      <section class="panel" id="pipe">
-        <h2>五级流水线时空图、冒险与前递</h2>
-        <p class="sub" style="margin:4px 0 12px">竖看同一时钟周期的硬件占用，横看单条指令的五个阶段（IF / ID / EX / MEM / WB）。</p>
-        <select id="scenario" aria-label="流水线场景" style="margin-bottom:12px">${opts(['加载后立即使用', '算术前递', '单端口结构冒险', '分支猜错 · EX 判定'])}</select>
-        <div id="timeline"></div>
-        ${diagram(72)}
-      </section>
+      <section class="cpu" id="pipe"></section>
     </div>
 
     <div class="lab-pane" data-lab-pane="predict" ${activeId !== 'predict' ? 'hidden' : ''}>
@@ -238,53 +223,6 @@ function bindStackLab() {
   run();
 }
 
-function core() {
-  const op = by('op').value, L = op === 'lw', S = op === 'sw', B = op === 'beq', M = L || S;
-  const v = { add: 107, sub: 93, and: 4, or: 103 }[op];
-  const stages = ['PC', '指令存储器', '寄存器组', 'ALU', ...(M ? ['数据存储器'] : []), ...(B ? ['PC 选择器'] : S ? [] : ['写回选择器', 'x5'])];
-  const codes = L ? '11110000' : S ? '1X001000' : B ? '0X000101' : '00100010';
-  const signals = ['ALUSrc', 'MemtoReg', 'RegWrite', 'MemRead', 'MemWrite', 'Branch', 'ALUOp₁', 'ALUOp₀'];
-  const calc = M ? '选择立即数 8，算出地址 100 + 8 = 108。' : B ? '100 − 7 ≠ 0，Zero = 0。' : '100 ' + op + ' 7 = ' + v + '。' + (['and', 'or'].includes(op) ? '按位运算，100 和 7 分别写成 01100100 和 00000111。' : '');
-  by('asm').textContent = M ? op + ' ' + (S ? 'x2' : 'x5') + ', 8(x8)' : B ? 'beq x8, x2, +16' : op + ' x5, x8, x2';
-  const lines = ['PC 把 200 送到指令存储器。另一条线并行计算 PC + 4 = 204。', '取出指令。主控制器看操作码，决定使用哪些部件。', L ? '读出基址 x8 = 100。' : '读出 x8 = 100，x2 = 7。' + (S ? '注意把 7 留给内存写端。' : ''), calc,
-    ...(M ? [L ? 'MemRead = 1，读出地址 108 中的数 42。' : 'MemWrite = 1，将 7 写入地址 108。不写寄存器，下一条 PC = 204。'] : []),
-    ...(B ? ['Branch 与 Zero 同为 1 才跳。这里不相等，选 204 而非 216。'] : S ? [] : [L ? 'MemtoReg = 1，选内存的 42，不选地址 108。' : 'MemtoReg = 0，直接选 ALU 的结果。', 'RegWrite = 1，把 ' + (L ? 42 : v) + ' 存入 x5。下一条 PC = 204。'])];
-  walk(by('route'), stages.length, i => `<div class="core-stage">
-      ${circuit(op, i)}
-      <small class="lab-legend">橙色为当前部件，绿色为已走过的数据线，虚线为控制信号。小屏可左右滑动。</small>
-    </div>
-    <div class="core-details">
-      <div class="flow">${stages.map((s, j) => `<span class="${j === i ? 'now' : j < i ? 'past' : ''}">${s}</span>`).join(' → ')}</div>
-      <p class="worked">${lines[i]}</p>
-      <div class="signals">${signals.map((s, j) => `<code class="${codes[j] === '1' ? 'past' : ''}">${s} ${codes[j]}</code>`).join('')}</div>
-      <p class="sub" style="margin:0">X 表示无关项。ALUOp 是两位编码。</p>
-    </div>
-    ${diagram(B ? 27 : L ? 26 : S ? 24 : 25)}`);
-}
-
-const cases = [
-  [['lw x5,0(x1)', 'add x6,x5,x2', 'sub x7,x6,x3'], ['FDEMW---', '-FDoEMW-', '--FoDEMW'], { 3: '加载数据要到本拍结束才有。冻结 IF/ID 和 PC，EX 插入气泡。', 4: 'MEM/WB → EX，把读到的 x5 送给 add。', 5: 'EX/MEM → EX，将 add 的 x6 前递给 sub。' }],
-  [['add x5,x1,x2', 'sub x6,x5,x3'], ['FDEMW-', '-FDEMW'], { 2: '本拍结束时 ALU 算出 x5。', 3: 'EX/MEM → EX，直接把 x5 交给 sub，无须等 WB。' }],
-  [['lw x5,0(x1)', 'add x3,x1,x2', 'sub x7,x8,x9', 'or x4,x8,x9'], ['FDEMW----', '-FDEMW---', '--FDEMW--', '---oFDEMW'], { 3: '唯一端口被 lw 的 MEM 占用，第四条取指延后。分开指令和数据存储器可避免这次冲突。' }],
-  [['beq x1,x1,L', '错误路径 1', '错误路径 2', 'L: add x5,x2,x3'], ['FDEMW---', '-FDx----', '--Fx----', '---FDEMW'], { 2: 'EX 判断相等，应当跳转。ID 和 IF 的两条指令都走错了。', 3: '清掉两条错误指令，重新从 L 取指。' }]
-];
-
-function pipe() {
-  const [ins, rows, tips] = cases[by('scenario').selectedIndex], len = rows[0].length;
-  const stage = { F: 'IF', D: 'ID', E: 'EX', M: 'MEM', W: 'WB', o: '停', x: '冲刷', '-': '·' };
-  const attempt = [];
-  walk(by('timeline'), len, i => {
-    const old = by('timeline').querySelector('details');
-    const opened = old?.open;
-    if (old && old.dataset.case === ins[0]) old.querySelectorAll('.cell').forEach((c, j) => attempt[j] = c.value);
-    const out = table(['指令', ...range(len).map(t => 'C' + (t + 1))], rows.map((r, j) => [ins[j], ...Array.from(r, (s, k) => `<span class="${k === i ? 'now' : s === 'o' || s === 'x' ? 'miss' : ''}">${k <= i ? stage[s] : '·'}</span>`)]));
-    return out + `<p class="worked">第 ${i + 1} 拍 · ${tips[i] || ins.map((s, j) => rows[j][i] !== '-' ? s + ' 在 ' + stage[rows[j][i]] : '').filter(Boolean).join('，')}</p>
-      <details data-case="${ins[0]}" ${opened ? 'open' : ''}><summary>自己填一遍时空图</summary><p class="sub">填 IF、ID、EX、MEM、WB、停、冲刷。空格留空。</p>
-      ${table(['指令', ...range(len).map(t => t + 1)], rows.map((r, j) => [ins[j], ...Array.from(r, (s, k) => `<input value="${(attempt[j * len + k] || '').replace(/[^a-zA-Z停冲刷]/g, '')}" aria-label="第${j + 1}条 第${k + 1}拍" class="cell" data-key="${s === '-' ? '' : stage[s]}">`)]))}
-      <div class="line" style="margin-top:8px"><button type="button" id="markGrid" class="btn-outline btn-sm">检查填写</button><output id="gridScore"></output></div></details>`;
-  }, 0);
-}
-
 export function trace(seq, bits, start) {
   let n = start;
   return Array.from(seq, (s, i) => {
@@ -348,7 +286,11 @@ function asmLab() {
 export function bindMachines(initialId = '') {
   const root = by('machines');
   if (!root) return;
+  const haltCore = mountCPU(by('core'), false);
+  const haltPipe = mountCPU(by('pipe'), true);
   const switchLab = id => {
+    haltCore(); haltPipe();
+    history.replaceState(null,'',['core','pipe'].includes(id)?'#labs/'+id:'#labs');
     root.querySelectorAll('[data-pick-lab]').forEach(b => {
       const on = b.dataset.pickLab === id;
       b.classList.toggle('active', on);
@@ -365,18 +307,6 @@ export function bindMachines(initialId = '') {
   bindBin8();
   bindStackLab();
   by('restartAsm').onclick = asmLab; asmLab();
-  by('op').onchange = core; core();
-  by('scenario').onchange = pipe; pipe();
-  by('timeline').onclick = e => {
-    if (e.target.id !== 'markGrid') return;
-    let right = 0, total = 0;
-    by('timeline').querySelectorAll('.cell').forEach(c => {
-      const ok = c.value.trim().toUpperCase() === c.dataset.key;
-      c.className = 'cell ' + (ok ? 'hit' : 'miss');
-      total++; if (ok) right++;
-    });
-    by('gridScore').textContent = ` 对了 ${right} / ${total} 格。`;
-  };
   const states = () => {
     const b = parseInt(by('counter').value);
     by('initial').innerHTML = (b === 2 ? ['0 强不跳', '1 弱不跳', '2 弱跳', '3 强跳'] : ['0 不跳', '1 跳']).map(v => `<option>${v}</option>`).join('');

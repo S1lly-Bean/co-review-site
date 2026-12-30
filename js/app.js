@@ -180,7 +180,7 @@ function syncHash(anchor, push = true) {
 }
 
 function go(tab, sub = '', scrollId = '', { push = true } = {}) {
-  syncHash(routeToHash(tab, sub), push);
+  syncHash(tab===3 && ['core','pipe'].includes(scrollId) ? 'labs/'+scrollId : routeToHash(tab, sub), push);
 
   curRoute = { tab, sub };
   renderNav(tab);
@@ -348,7 +348,7 @@ main.addEventListener('click',e=>{
  else if(d.paper)paper(d.paper,+d.page)
  else if(d.lab){
   if(curRoute.tab!==3)go(3,curRoute.sub,d.lab)
-  else document.getElementById(d.lab)?.scrollIntoView()
+  else { main.querySelector('[data-pick-lab="'+d.lab+'"]')?.click(); document.getElementById(d.lab)?.scrollIntoView() }
  }else if(d.openDeck&&curRoute.tab===3)openSlideReader(d.openDeck,+d.page)
 })
 // 全站实时搜索
@@ -439,6 +439,12 @@ document.getElementById('syncBtn').onclick = () => openSyncModal({
   onRefresh: () => go(curRoute.tab, curRoute.sub)
 });
 
+window.addEventListener('paper-lab',({detail:{id,year,page}})=>{
+  go(3,'',id);
+  const target=document.getElementById(id);
+  target.dispatchEvent(new CustomEvent('start-paper',{detail:{year,page}}));
+  target.scrollIntoView({block:'start'});
+});
 initThemeToggle();
 initSidebarShell();
 initSearch();
@@ -452,6 +458,7 @@ function openStudyLink() {
   if (anchor === 'formulas' || anchor === 'table' || formulasData.sections.some(t => t.id === anchor)) { go(1, anchor, '', opts); return; }
   if (anchor === 'bank') { go(2, '', '', opts); return; }
   if (/^q\/\d+$/.test(anchor)) { go(2, anchor, '', opts); return; }
+  if (['labs/core','labs/pipe'].includes(anchor)) { go(3,'',anchor.slice(5),opts); return; }
   if (anchor === 'labs') { go(3, '', '', opts); return; }
   if (anchor === 'slides') { go(4, '', '', opts); return; }
   if (anchor === 'wrong') { go(5, '', '', opts); return; }
